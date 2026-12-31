@@ -9,6 +9,7 @@ import { NO_FILTERS } from '../engine/wardrobe'
 import { AddGarment } from './AddGarment'
 import { Auth } from './Auth'
 import { GarmentDetail } from './GarmentDetail'
+import { IntakeCard } from './IntakeCard'
 import { Outfits } from './Outfits'
 import { Settings } from './Settings'
 import { Suggest } from './Suggest'
@@ -17,6 +18,7 @@ import type { GarmentsState } from './Wardrobe'
 import { DevBanner, ErrorNotice, Loading, Page, Placeholder, UpdateNotice } from './components'
 import { BottomNav, TopBar } from './nav'
 import type { View } from './nav'
+import { useIntake } from './useIntake'
 
 type Session =
   | { status: 'checking' }
@@ -71,7 +73,7 @@ function SignedIn({ user }: { user: SessionUser }) {
 
   function setView(next: View) {
     if (next === view) return
-    if (unsaved && !window.confirm(view === 'add' ? 'Discard this garment?' : 'Discard your changes?')) return
+    if (unsaved && !window.confirm(view === 'add' ? 'Discard what you have not added yet?' : 'Discard your changes?')) return
     wardrobeScroll.current = view === 'wardrobe' && next === 'garment' ? window.scrollY : view === 'garment' ? wardrobeScroll.current : 0
     setViewNow(next)
   }
@@ -117,22 +119,37 @@ function SignedIn({ user }: { user: SessionUser }) {
     setGarments((g) => (g.status === 'ready' ? { status: 'ready', garments: change(g.garments) } : g))
   }
 
+  // A reload may have brought the garment already.
+  const listGarment = (garment: Garment) => changeList((list) => [garment, ...list.filter((g) => g.id !== garment.id)])
+
   const onSaved = (garment: Garment) => {
     setUnsaved(false)
-    changeList((list) => [garment, ...list])
+    listGarment(garment)
   }
+
+  const [justAdded, setJustAdded] = useState<string[]>([])
+  const intake = useIntake(user.id, (garment) => {
+    listGarment(garment)
+    setJustAdded((ids) => [garment.id, ...ids.filter((id) => id !== garment.id)])
+  })
+  const adding = intake.items.some((i) => i.problem === null)
 
   const onChanged = (ids: string[], change: Partial<Garment>) =>
     changeList((list) => list.map((g) => (ids.includes(g.id) ? { ...g, ...change } : g)))
 
-  const open = garments.status === 'ready' ? garments.garments.find((g) => g.id === openId) : undefined
+  const list = garments.status === 'ready' ? garments.garments : []
+  const open = list.find((g) => g.id === openId)
+  const onOpen = (id: string) => {
+    setOpenId(id)
+    setView('garment')
+  }
 
   return (
     <>
       <TopBar view={view} setView={setView} />
       <Page>
         {/* Updating reloads the page, which would throw unsaved work away. */}
-        {!unsaved && <UpdateNotice />}
+        {!unsaved && !adding && <UpdateNotice />}
         {view === 'wardrobe' && (
           <Wardrobe
             state={garments}
@@ -140,11 +157,16 @@ function SignedIn({ user }: { user: SessionUser }) {
             setFilters={setFilters}
             onRetry={() => loadGarments()}
             onAdd={() => setView('add')}
-            onOpen={(id) => {
-              setOpenId(id)
-              setView('garment')
-            }}
+            onOpen={onOpen}
             onChanged={onChanged}
+            intake={
+              <IntakeCard
+                queue={intake}
+                added={justAdded.flatMap((id) => list.find((g) => g.id === id) ?? [])}
+                onOpen={onOpen}
+                onDismiss={() => setJustAdded([])}
+              />
+            }
           />
         )}
         {view === 'garment' &&
@@ -166,7 +188,17 @@ function SignedIn({ user }: { user: SessionUser }) {
             <Placeholder>This garment no longer exists.</Placeholder>
           ))}
         {view === 'add' && (
-          <AddGarment userId={user.id} onDirtyChange={setUnsaved} onSaved={onSaved} onClose={() => setView('wardrobe')} />
+          <AddGarment
+            userId={user.id}
+            onDirtyChange={setUnsaved}
+            onSaved={onSaved}
+            onAddMany={intake.add}
+            onQueued={() => {
+              setUnsaved(false)
+              setViewNow('wardrobe')
+            }}
+            onClose={() => setView('wardrobe')}
+          />
         )}
         {view === 'outfits' && (
           <Outfits garments={garments} onRetryGarments={() => loadGarments()} unsaved={unsaved} onDirtyChange={setUnsaved} />

@@ -149,7 +149,7 @@ async function runJob<T>(job: 'cutout' | 'tags', photo: Blob): Promise<T> {
     const answer = (await response.json().catch(() => null)) as { message?: string } | null
     throw new Error(answer?.message ?? `The AI service failed (${response.status}).`)
   }
-  throw new Error('The AI service could not be reached.')
+  throw Object.assign(new Error('The AI service could not be reached.'), { temporary: true })
 }
 
 // The garment on a transparent background, as a PNG data URI.

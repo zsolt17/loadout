@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { setStatus } from '../data/repository'
 import { CATEGORY_GROUP, COLOR_LABEL, FORMALITIES, FORMALITY_LABEL, garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
@@ -21,6 +22,7 @@ interface Props {
   setFilters: (filters: Filters) => void
   onRetry: () => void
   onAdd: () => void
+  intake: ReactNode // progress of garments being added
   onOpen: (id: string) => void
   onChanged: (ids: string[], change: Partial<Garment>) => void
 }
@@ -28,21 +30,53 @@ interface Props {
 const SHELVES: readonly Shelf[] = ['owned', 'wash', 'wishlist', 'retired']
 const SHELF_LABEL: Record<Shelf, string> = { owned: 'Owned', wash: 'In the wash', wishlist: 'Wishlist', retired: 'Retired' }
 
-export function Wardrobe({ state, onRetry, onAdd, ...rest }: Props) {
-  if (state.status === 'loading') return <Loading />
-  if (state.status === 'error') return <ErrorNotice error={state.error} onRetry={onRetry} />
-  if (state.garments.length > 0) return <Shelves garments={state.garments} onAdd={onAdd} {...rest} />
+export function Wardrobe({ state, onRetry, onAdd, intake, ...rest }: Props) {
   return (
-    <>
-      <button onClick={onAdd} style={{ ...btnPrimary, width: '100%' }}>
-        Add garment
-      </button>
-      <Placeholder>Nothing here yet</Placeholder>
-    </>
+    // Room at the end, so the round button never covers the last garment.
+    <div style={{ paddingBottom: 72 }}>
+      {intake}
+      {state.status === 'loading' && <Loading />}
+      {state.status === 'error' && <ErrorNotice error={state.error} onRetry={onRetry} />}
+      {state.status === 'ready' &&
+        (state.garments.length > 0 ? (
+          <Shelves garments={state.garments} {...rest} />
+        ) : (
+          <Placeholder>Nothing here yet. Add your first garment with the round button.</Placeholder>
+        ))}
+      <AddButton onClick={onAdd} />
+    </div>
   )
 }
 
-function Shelves({ garments, filters, setFilters, onAdd, onOpen, onChanged }: Omit<Props, 'state' | 'onRetry'> & { garments: Garment[] }) {
+// Stays put while the wardrobe scrolls, just above the bottom nav (60px + inset).
+function AddButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Add garment"
+      style={{
+        ...btnPrimary,
+        position: 'fixed',
+        left: 'max(16px, calc(50% - 304px))',
+        bottom: 'calc(76px + env(safe-area-inset-bottom))',
+        zIndex: 9,
+        display: 'grid',
+        placeItems: 'center',
+        width: 60,
+        height: 60,
+        padding: 0,
+        borderRadius: '50%',
+        boxShadow: '0 3px 14px rgba(0, 0, 0, 0.55)',
+      }}
+    >
+      <svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  )
+}
+
+function Shelves({ garments, filters, setFilters, onOpen, onChanged }: Omit<Props, 'state' | 'onRetry' | 'onAdd' | 'intake'> & { garments: Garment[] }) {
   const filtering = filters.color !== null || filters.formality !== null
   const [showFilters, setShowFilters] = useState(filtering)
   const shown = filterGarments(garments, filters)
@@ -52,15 +86,10 @@ function Shelves({ garments, filters, setFilters, onAdd, onOpen, onChanged }: Om
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button style={{ ...btnPrimary, flex: 1 }} onClick={onAdd}>
-          Add garment
-        </button>
-        <button style={btnSecondary} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
-          {filtering ? 'Filter (on)' : 'Filter'}
-        </button>
-      </div>
       <Choice label="Show" values={SHELVES} labels={counts} value={filters.shelf} onChange={(shelf) => setFilters({ ...filters, shelf })} />
+      <button style={{ ...btnSecondary, justifySelf: 'start' }} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+        {filtering ? 'Filter (on)' : 'Filter'}
+      </button>
       {showFilters && (
         <div style={{ ...cardStyle, display: 'grid', gap: 16 }}>
           <Choice

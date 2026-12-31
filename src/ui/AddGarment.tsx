@@ -4,7 +4,9 @@ import { describePhoto, removeBackground, saveGarment } from '../data/repository
 import { EMPTY_DRAFT, applyDetails, keepOnlyTouched, missingFields, toNewGarment } from '../engine/draft'
 import { garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
+import type { QueuedPhoto } from '../engine/intake'
 import type { Garment, GarmentDraft } from '../engine/types'
+import { AddMany } from './AddMany'
 import { Choice, ErrorText, GarmentFields } from './GarmentFields'
 import { preparePhoto, trimCutout } from './photo'
 import { C, btnPrimary, btnSecondary, cardStyle } from './theme'
@@ -27,8 +29,25 @@ interface Props {
   onClose: () => void
 }
 
+export function AddGarment({ onAddMany, onQueued, ...props }: Props & {
+  onAddMany: (photos: Blob[], status: QueuedPhoto['status']) => Promise<void>
+  onQueued: () => void
+}) {
+  const [checkOne, setCheckOne] = useState(false)
+  if (checkOne) return <AddOne {...props} />
+  return (
+    <AddMany
+      onDirtyChange={props.onDirtyChange}
+      onAdd={onAddMany}
+      onQueued={onQueued}
+      onCheckOne={() => setCheckOne(true)}
+      onClose={props.onClose}
+    />
+  )
+}
+
 // Remounts itself for each garment, so nothing carries over to the next one.
-export function AddGarment(props: Props) {
+function AddOne(props: Props) {
   const [round, setRound] = useState(0)
   const [saved, setSaved] = useState<Garment | null>(null)
 

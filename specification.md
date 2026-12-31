@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-31: Many garments at once
+- A round button on the wardrobe adds garments, always in view.
+- Photograph garments one after another in the app, or choose many photos, then tap Done.
+- They are cut out, described and saved on their own. The wardrobe shows progress and what was added.
+- Photos wait on the phone, so closing the app loses nothing. Failures can be retried or removed.
+- Adding one garment with a check before saving is still possible.
+
 ## 2026-12-31: Layered tops, scores on saved outfits
 - A T-shirt and a shirt can be worn together. They are separate slots now.
 - A T-shirt under a shirt does not count for formality, but can give contrast.

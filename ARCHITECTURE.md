@@ -33,14 +33,20 @@ and an outfit builder.
 2. It calls the Edge Function `garment-intake` twice at the same time: once for the cut-out, once for the
    details. The function checks the user and the monthly budget, calls the AI service, records the cost
    and returns the answer. It stores no images.
-3. The answers fill the form, without touching anything the user already changed.
-4. Save uploads the pictures and then writes the row.
+3. Save uploads the pictures and then writes the row.
+
+Usually this runs from a queue (`engine/intake.ts`): the user takes any number of photos, taps Done, and
+each garment saves itself, two at a time. "Add one and check it first" fills a form instead, without
+touching anything the user already changed.
 
 ## Decisions
 - **Access is enforced in the database.** The repo and the client key are public. Row Level Security
   limits each row to its owner, signed-out requests have no table privileges, and sign-ups are off.
 - **AI keys live only in the Edge Function's secrets.** Anything shipped to the browser is public.
-- **AI helps, it never blocks.** Either call can fail and the garment can still be saved by hand.
+- **AI helps, it never blocks.** Either call can fail and the garment can still be saved by hand, through
+  "Add one and check it first".
+- **The photo queue lives on the phone** (IndexedDB `loadout-intake`), with every AI answer already paid
+  for. iOS stops a web app that is closed, so the queue continues the next time it opens.
 - **Monthly AI budget.** The function refuses paid calls once the month's recorded cost reaches the cap.
   If it cannot read the total, it does not spend. Prepaid credit is the second limit.
 - **Image work happens on the phone.** Edge Functions have 2 seconds of CPU and no image library.
