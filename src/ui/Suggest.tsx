@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { garmentTitle } from '../engine/garments'
-import { NO_PIECES, OCCASIONS, OCCASION_LABEL, SLOTS, NEED_LABEL, outfitKey, wearing } from '../engine/outfits'
+import { OCCASION_RULES } from '../engine/occasions'
+import { NO_PIECES, OCCASION_LABEL, SLOTS, NEED_LABEL, outfitKey, wearing } from '../engine/outfits'
 import type { Occasion, Outfit } from '../engine/outfits'
 import { SEASONS, SEASON_LABEL, seasonOf } from '../engine/score'
 import { GOOD_SCORE, suggestOutfits, unavailable } from '../engine/suggest'
 import type { Suggestion } from '../engine/suggest'
 import { FlatLay } from './FlatLay'
 import { Choice } from './GarmentFields'
+import { OccasionIcon, OccasionPicker } from './OccasionPicker'
 import { OutfitBuilder } from './OutfitBuilder'
 import type { GarmentsState } from './Wardrobe'
 import { ErrorNotice, Loading, Placeholder } from './components'
@@ -24,6 +26,7 @@ interface Props {
 
 export function Suggest({ garments, onRetryGarments, unsaved, onDirtyChange, onSaved }: Props) {
   const [occasion, setOccasion] = useState<Occasion | null>(null)
+  const [choosing, setChoosing] = useState(false)
   const [season, setSeason] = useState(() => seasonOf(new Date()))
   const [day] = useState(() => new Date().toDateString())
   const [round, setRound] = useState(0)
@@ -62,38 +65,57 @@ export function Suggest({ garments, onRetryGarments, unsaved, onDirtyChange, onS
 
   const missing = unavailable(list)
   const shown = found.slice(round * PER_ROUND, (round + 1) * PER_ROUND)
+  // Said once above the list when none of them has it, such as a suit.
+  const wants = occasion && OCCASION_RULES[occasion].wants
+  const unmet = wants && !shown.some((s) => wants.met(wearing(s.pieces, list))) ? wants.text : null
   const hasMore = found.length > (round + 1) * PER_ROUND
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Choice
-        label="What for?"
-        values={OCCASIONS}
-        labels={OCCASION_LABEL}
-        value={occasion}
-        onChange={(v) => {
-          setOccasion(v)
-          setRound(0)
-        }}
-      />
-      <Choice
-        label="Weather"
-        values={SEASONS}
-        labels={SEASON_LABEL}
-        value={season}
-        onChange={(v) => {
-          setSeason(v)
-          setRound(0)
-        }}
-      />
-      {missing.length > 0 ? (
+      {occasion === null || choosing ? (
+        <>
+          <h2 style={{ fontSize: 18, fontWeight: 600 }}>What's it for?</h2>
+          <OccasionPicker
+            value={occasion}
+            onChoose={(v) => {
+              setOccasion(v)
+              setRound(0)
+              setChoosing(false)
+              window.scrollTo(0, 0)
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <button
+            onClick={() => setChoosing(true)}
+            style={{ ...btnSecondary, display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 10px', background: C.surface }}
+          >
+            <OccasionIcon occasion={occasion} active />
+            <span style={{ flex: 1, textAlign: 'left' }}>{OCCASION_LABEL[occasion]}</span>
+            <span style={{ color: C.muted, fontSize: 14, fontWeight: 400 }}>Change</span>
+          </button>
+          {!OCCASION_RULES[occasion].season && (
+            <Choice
+              label="Weather"
+              values={SEASONS}
+              labels={SEASON_LABEL}
+              value={season}
+              onChange={(v) => {
+                setSeason(v)
+                setRound(0)
+              }}
+            />
+          )}
+        </>
+      )}
+      {occasion === null || choosing ? null : missing.length > 0 ? (
         <Placeholder>Nothing in your wardrobe for: {missing.map((need) => NEED_LABEL[need]).join(', ')}</Placeholder>
-      ) : occasion === null ? (
-        <Placeholder>Choose an occasion to get three outfits</Placeholder>
       ) : shown.length === 0 ? (
         <Placeholder>No pieces make an outfit that scores {GOOD_SCORE} or more here</Placeholder>
       ) : (
         <>
+          {unmet && <p style={{ color: C.muted, fontSize: 14 }}>{unmet}. These are the closest you have.</p>}
           <ul style={{ listStyle: 'none', display: 'grid', gap: 14 }}>
             {shown.map((s) => (
               <SuggestionCard

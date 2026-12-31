@@ -3,8 +3,21 @@ import type { Category, Garment } from './types'
 export const SLOTS = ['outer', 'mid', 'top', 'base', 'bottom', 'shoes', 'belt', 'tie'] as const
 export type Slot = (typeof SLOTS)[number]
 
-// Mirrors the CHECK constraint in 0003_outfits.sql (tested).
-export const OCCASIONS = ['office', 'casual', 'evening'] as const
+// Mirrors the CHECK constraint in 0005_more_occasions.sql (tested).
+export const OCCASIONS = [
+  'casual',
+  'office',
+  'meeting',
+  'date',
+  'evening',
+  'formal',
+  'wedding',
+  'workout',
+  'travel',
+  'festival',
+  'beach',
+  'outdoor',
+] as const
 export type Occasion = (typeof OCCASIONS)[number]
 
 // Garment id per slot, null when the slot is empty.
@@ -32,7 +45,20 @@ export const SLOT_LABEL: Record<Slot, string> = {
 export type Need = 'top' | 'bottom' | 'shoes'
 export const NEED_LABEL: Record<Need, string> = { top: 'a top', bottom: 'pants', shoes: 'shoes' }
 
-export const OCCASION_LABEL: Record<Occasion, string> = { office: 'Office', casual: 'Casual', evening: 'Evening' }
+export const OCCASION_LABEL: Record<Occasion, string> = {
+  casual: 'Casual outing',
+  office: 'Office',
+  meeting: 'Business meeting',
+  date: 'Date night',
+  evening: 'Evening out',
+  formal: 'Formal occasion',
+  wedding: 'Wedding',
+  workout: 'Workout',
+  travel: 'Travel',
+  festival: 'Festival',
+  beach: 'Beach day',
+  outdoor: 'Winter outdoor',
+}
 
 export const SLOT_CATEGORIES: Record<Slot, readonly Category[]> = {
   outer: ['jacket', 'suit'],
@@ -79,5 +105,5 @@ export function neighbour(choices: Garment[], current: string | null, step: 1 | 
 }
 
 export function outfitTitle(outfit: Pick<Outfit, 'name' | 'occasion'>): string {
-  return outfit.name?.trim() || (outfit.occasion ? `${OCCASION_LABEL[outfit.occasion]} outfit` : 'Outfit')
+  return outfit.name?.trim() || (outfit.occasion ? OCCASION_LABEL[outfit.occasion] : 'Outfit')
 }

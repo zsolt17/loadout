@@ -43,7 +43,7 @@ export function ScorePanel({ score, swap, missing, season, onSeason, onSwap }: {
   score: Score
   swap: Swap | null
   missing: Missing | null
-  season: Season
+  season: Season | null // null when the occasion decides the weather
   onSeason: (season: Season) => void
   onSwap: (swap: Swap) => void
 }) {
@@ -75,7 +75,7 @@ export function ScorePanel({ score, swap, missing, season, onSeason, onSwap }: {
         </div>
       ))}
       {score.mistake && <p style={{ color: C.error, fontSize: 14 }}>A clear mistake limits the score to 5.</p>}
-      <Choice label="Weather" values={SEASONS} labels={SEASON_LABEL} value={season} onChange={onSeason} />
+      {season && <Choice label="Weather" values={SEASONS} labels={SEASON_LABEL} value={season} onChange={onSeason} />}
     </div>
   )
 }

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { deleteOutfit, saveOutfit } from '../data/repository'
 import { garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
+import { OCCASION_RULES } from '../engine/occasions'
 import {
   NO_PIECES,
   OCCASIONS,
@@ -111,7 +112,7 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
                 score={score}
                 swap={bestSwap(outfit.pieces, garments, outfit.occasion, season)}
                 missing={missingPiece(outfit.pieces, garments, outfit.occasion, season)}
-                season={season}
+                season={outfit.occasion && OCCASION_RULES[outfit.occasion].season ? null : season}
                 onSeason={setSeason}
                 onSwap={(swap) => {
                   wear(swap.slot, swap.to)

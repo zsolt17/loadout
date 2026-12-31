@@ -1,4 +1,5 @@
 import { COLOR_LABEL, garmentTitle } from './garments'
+import { OCCASION_RULES, weatherFor } from './occasions'
 import { OCCASIONS, OCCASION_LABEL, SLOTS, SLOT_LABEL, choicesFor, putOn, wearing, wearsSuit } from './outfits'
 import type { Need, Occasion, Pieces, Slot, Wearing } from './outfits'
 import type { Color, Formality, Garment } from './types'
@@ -32,8 +33,6 @@ export interface Score {
 const MISTAKE_CAP = 5
 
 const LEVEL: Record<Formality, string> = { 1: 'sporty', 2: 'relaxed', 3: 'casual', 4: 'smart', 5: 'formal' }
-
-export const ACCEPTS: Record<Occasion, readonly [number, number]> = { office: [3, 4], casual: [2, 4], evening: [3, 5] }
 
 // Shades so close that they look like a failed match.
 const NEAR_MISSES: readonly (readonly [Color, Color])[] = [
@@ -73,7 +72,7 @@ export function missingSlots(worn: Wearing): Need[] {
 // to suit one of them.
 export function scoreOutfit(worn: Wearing, occasion: Occasion | null, season: Season): Score | null {
   if (missingSlots(worn).length > 0) return null
-  const results = [formalityPart(worn), colorPart(worn), occasionPart(worn, occasion), seasonPart(worn, season)]
+  const results = [formalityPart(worn), colorPart(worn), occasionPart(worn, occasion, season), seasonPart(worn, weatherFor(occasion, season))]
   const sum = results.reduce((n, r) => n + r.part.points, 0)
   const mistake = results.some((r) => r.mistake)
   return { total: mistake ? Math.min(sum, MISTAKE_CAP) : sum, mistake, parts: results.map((r) => r.part) }
@@ -153,33 +152,40 @@ const almostMatch = (a: Garment, b: Garment) => `Almost the same shade: ${garmen
 
 // How far the least fitting piece is outside what the occasion accepts.
 function distance(worn: Wearing, occasion: Occasion): number {
-  const [min, max] = ACCEPTS[occasion]
+  const [min, max] = OCCASION_RULES[occasion].accepts
   return Math.max(...wornList(worn).map((g) => Math.max(min - g.formality, g.formality - max, 0)))
 }
 
-// An evening out takes jeans, but not an outfit that is casual throughout.
-const tooPlain = (worn: Wearing, occasion: Occasion) => occasion === 'evening' && !wornList(worn).some((g) => g.formality >= 4)
+export const averageFormality = (list: Garment[]) => list.reduce((sum, g) => sum + g.formality, 0) / list.length
 
-function occasionPart(worn: Wearing, occasion: Occasion | null): Result {
+// The occasions an outfit is right for, best match first.
+function suitedTo(worn: Wearing, season: Season): Occasion[] {
+  const average = averageFormality(wornList(worn))
+  const away = (o: Occasion) => Math.abs(OCCASION_RULES[o].leansTo - average)
+  return OCCASIONS.filter((o) => {
+    const { wants } = OCCASION_RULES[o]
+    return distance(worn, o) === 0 && (wants?.met(worn) ?? true) && weatherFor(o, season) === season
+  }).sort((a, b) => away(a) - away(b))
+}
+
+function occasionPart(worn: Wearing, occasion: Occasion | null, season: Season): Result {
   if (occasion === null) {
-    const suits = OCCASIONS.filter((o) => distance(worn, o) === 0 && !tooPlain(worn, o)).map((o) => OCCASION_LABEL[o].toLowerCase())
+    const suits = suitedTo(worn, season).slice(0, 3).map((o) => OCCASION_LABEL[o].toLowerCase())
     if (suits.length > 0) return result('Occasion', 2, 0, [], `Suits: ${suits.join(', ')}`)
     return result('Occasion', 2, 1, ['No single occasion suits every piece'], '')
   }
+  const { accepts: [min, max], phrase, wants } = OCCASION_RULES[occasion]
   const far = distance(worn, occasion)
-  const [min, max] = ACCEPTS[occasion]
-  const name = OCCASION_LABEL[occasion].toLowerCase()
   const titles = (list: Garment[]) => list.map(garmentTitle).join(', ')
-  const casual = titles(wornList(worn).filter((g) => g.formality < min))
-  const formal = titles(wornList(worn).filter((g) => g.formality > max))
+  const low = titles(wornList(worn).filter((g) => g.formality < min))
+  const high = titles(wornList(worn).filter((g) => g.formality > max))
+  const unmet = wants && !wants.met(worn) ? wants : null
   const problems = [
-    ...(casual ? [`Too ${occasion === 'casual' ? 'sporty' : 'casual'} for ${name}: ${casual}`] : []),
-    ...(formal ? [`Too formal for ${name}: ${formal}`] : []),
+    ...(low ? [`Too ${min <= 2 ? 'sporty' : 'casual'} for ${phrase}: ${low}`] : []),
+    ...(high ? [`Too ${max <= 2 ? 'smart' : 'formal'} for ${phrase}: ${high}`] : []),
+    ...(unmet ? [unmet.text] : []),
   ]
-  if (problems.length === 0 && tooPlain(worn, occasion)) {
-    return result('Occasion', 2, 1, ['An evening out needs at least one smart piece'], '')
-  }
-  return result('Occasion', 2, far, problems, `Right for ${name}`, far >= 2)
+  return result('Occasion', 2, far + (unmet?.cost ?? 0), problems, `Right for ${phrase}`, far >= 2)
 }
 
 // Judged by layers: a summer T-shirt under a pullover is fine in winter.

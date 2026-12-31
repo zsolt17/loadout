@@ -15,10 +15,11 @@ const cargo = garment('cargo', 'sweatpants')
 const all = [jacket, suit, jeans, chino, cargo]
 const ids = (list: Garment[]) => list.map((g) => g.id)
 
-describe('matches 0003_outfits.sql', () => {
+describe('matches the migrations', () => {
   const sql = readFileSync('supabase/migrations/0003_outfits.sql', 'utf8')
   it('occasions', () => {
-    const list = sql.match(/check \(occasion in \(([^)]*)\)/)?.[1] ?? ''
+    const latest = readFileSync('supabase/migrations/0005_more_occasions.sql', 'utf8')
+    const list = latest.match(/check \(occasion in \(([^)]*)\)/)?.[1] ?? ''
     expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...OCCASIONS])
   })
   it('slots', () => {
@@ -63,6 +64,6 @@ it('leaves the slot of a deleted garment empty', () => {
 
 it('titles an outfit by name, then occasion', () => {
   expect(outfitTitle({ name: ' Monday ', occasion: 'office' })).toBe('Monday')
-  expect(outfitTitle({ name: ' ', occasion: 'office' })).toBe('Office outfit')
+  expect(outfitTitle({ name: ' ', occasion: 'office' })).toBe('Office')
   expect(outfitTitle({ name: null, occasion: null })).toBe('Outfit')
 })

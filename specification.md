@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-31: More occasions
+- Twelve occasions instead of three, chosen from cards with icons on the Suggest tab.
+- Each has its own dress rules. When the wardrobe lacks what one asks for, such as a suit, Suggest says so.
+- Beach day is always scored for warm weather, winter outdoor for cold.
+- An outfit without an occasion names the three that suit it best.
+- `0005_more_occasions.sql`: the longer list of occasions.
+
 ## 2026-12-31: Light wardrobe
 - Light look for the whole app, with larger picture cards and name, colour and brand below.
 - All garments in one list, A to Z. A row of types at the top filters it. Colour and formality are behind the filter button.

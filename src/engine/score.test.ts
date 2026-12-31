@@ -108,15 +108,39 @@ describe('occasion', () => {
     expect(score([suit, shirt, oxfords], 'office')?.mistake).toBe(false)
   })
   it('names what the outfit suits when none is chosen', () => {
-    expect(reasons([tee, jeans, sneakers])).toContain('Suits: office, casual')
-    expect(reasons([shirt, jeans, boots])).toContain('Suits: office, casual, evening')
+    expect(reasons([tee, jeans, sneakers])).toContain('Suits: casual outing, office, travel')
+    expect(reasons([shirt, jeans, boots])).toContain('Suits: office, date night, casual outing')
   })
   it('wants one smart piece for an evening out', () => {
     expect(points([tee, jeans, sneakers], 'evening')?.[2]).toBe(1)
     expect(points([tee, jeans, boots], 'evening')?.[2]).toBe(2)
   })
-  it('calls running shoes too sporty for casual', () => {
-    expect(reasons([tee, jeans, runners], 'casual')).toContain('Too sporty for casual: runners')
+  it('calls running shoes too sporty for a casual outing', () => {
+    expect(reasons([tee, jeans, runners], 'casual')).toContain('Too sporty for a casual outing: runners')
+  })
+})
+
+describe('the newer occasions', () => {
+  const parka = make('parka', 'jacket', 'black', 3, { warmth: 'winter' })
+  const blazer = make('blazer', 'jacket', 'grey', 4)
+  const sportTee = make('sport tee', 'tshirt', 'white', 1, { warmth: 'summer' })
+  it('workout: sporty pieces, no heavy jacket', () => {
+    expect(points([sportTee, sweatpants, runners], 'workout')?.[2]).toBe(2)
+    expect(score([shirt, chino, boots], 'workout')).toMatchObject({ mistake: true })
+    expect(reasons([sportTee, sweatpants, runners, { ...parka, formality: 2 }], 'workout', 'cold')).toContain('too heavy')
+  })
+  it('formal wants a suit, a wedding also takes a smart jacket', () => {
+    const smart = [blazer, shirt, chino, boots]
+    expect(points(smart, 'wedding')?.[2]).toBe(2)
+    expect(points(smart, 'formal')?.[2]).toBe(0)
+    expect(points([shirt, chino, boots], 'wedding')?.[2]).toBe(0)
+    expect(points([suit, shirt, oxfords], 'formal')?.[2]).toBe(2)
+  })
+  it('meeting: jeans are a step too casual', () => expect(points([shirt, jeans, boots], 'meeting')?.[2]).toBe(1))
+  it('beach and winter outdoor bring their own weather', () => {
+    expect(points([sportTee, sweatpants, runners], 'beach', 'cold')).toEqual([4, 3, 2, 1])
+    expect(points([tee, parka, jeans, boots], 'outdoor', 'warm')?.slice(2)).toEqual([2, 1])
+    expect(reasons([tee, olive, jeans, boots], 'outdoor')).toContain('calls for a winter jacket')
   })
 })
 
