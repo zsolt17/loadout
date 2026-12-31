@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-31: Phase 5, outfit score
+- Live score out of 10 in the builder, with reasons per part and one suggested change.
+- Suggestions use available pieces. When none helps, it names one in the wash, or else one to buy.
+- The season follows the date and can be set to cold, mild or warm.
+- An incomplete outfit gets no score, only what is still needed.
+
 ## 2026-12-31: Phase 4, outfits
 - Outfit builder: seven slots, a flat lay of the cut-outs, optional name and occasion.
 - Pieces change by tapping a picture or swiping the piece in the flat lay.

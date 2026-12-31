@@ -49,6 +49,8 @@ and an outfit builder.
 - **Outfits point at (garment, owner).** Foreign keys ignore Row Level Security, so the owner is part of
   the key. Without it an outfit could refer to someone else's garment.
 - **A suit is one garment.** It sits in the jacket slot and covers the pants slot.
+- **The score is plain code.** `engine/score.ts` gives formality 4, colour 3, occasion 2 and season 1, so the
+  same outfit always scores the same. A clear mistake caps it at 5. Nothing about it is stored.
 - **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
   again. The other way round, private photos could stay behind unseen.
 - **The status saves at once, other edits wait for Save.** Sending something to the wash should take one tap.

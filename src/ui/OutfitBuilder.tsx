@@ -18,9 +18,11 @@ import {
   wearsSuit,
 } from '../engine/outfits'
 import type { Outfit, Slot } from '../engine/outfits'
+import { bestSwap, missingPiece, missingSlots, scoreOutfit, seasonOf } from '../engine/score'
 import type { Garment } from '../engine/types'
 import { FlatLay } from './FlatLay'
 import { Choice, ErrorText, Text } from './GarmentFields'
+import { ScoreBar, ScorePanel } from './ScorePanel'
 import { C, btnPrimary, btnSecondary, lbl } from './theme'
 
 interface Props {
@@ -37,6 +39,8 @@ export function OutfitBuilder({ garments, saved, onDirtyChange, onSaved, onDelet
   const [start] = useState<Outfit>(() => saved ?? { id: crypto.randomUUID(), name: null, occasion: null, pieces: NO_PIECES })
   const [outfit, setOutfit] = useState(start)
   const [withWishlist, setWithWishlist] = useState(false)
+  const [season, setSeason] = useState(() => seasonOf(new Date()))
+  const [showScore, setShowScore] = useState(false)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [error, setError] = useState('')
   const dirty = JSON.stringify(outfit) !== JSON.stringify(start)
@@ -49,6 +53,7 @@ export function OutfitBuilder({ garments, saved, onDirtyChange, onSaved, onDelet
   const worn = wearing(outfit.pieces, garments)
   const empty = Object.keys(worn).length === 0
   const notes = outfitNotes(worn)
+  const score = scoreOutfit(worn, outfit.occasion, season)
 
   const wear = (slot: Slot, garment: Garment | null) => setOutfit((o) => ({ ...o, pieces: putOn(o.pieces, slot, garment) }))
   const choices = (slot: Slot) => choicesFor(slot, garments, withWishlist, outfit.pieces[slot])
@@ -101,10 +106,25 @@ export function OutfitBuilder({ garments, saved, onDirtyChange, onSaved, onDelet
               <div style={{ height: '100%', display: 'grid', placeContent: 'center', background: C.surface, borderRadius: 6, color: C.muted }}>
                 Choose your first piece below
               </div>
+            ) : showScore && score ? (
+              <ScorePanel
+                score={score}
+                swap={bestSwap(outfit.pieces, garments, outfit.occasion, season, withWishlist)}
+                missing={missingPiece(outfit.pieces, garments, outfit.occasion, season)}
+                season={season}
+                onSeason={setSeason}
+                onSwap={(swap) => {
+                  wear(swap.slot, swap.to)
+                  setShowScore(false)
+                }}
+              />
             ) : (
               <FlatLay worn={worn} onSwipe={onSwipe} />
             )}
           </div>
+          {!empty && (
+            <ScoreBar score={score} missing={missingSlots(worn)} open={showScore} onToggle={() => setShowScore((s) => !s)} />
+          )}
           {notes.map((note) => (
             <p key={note} style={{ color: C.muted, fontSize: 14, marginTop: 6 }}>
               {note}
