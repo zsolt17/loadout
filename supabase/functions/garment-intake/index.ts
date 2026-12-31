@@ -1,4 +1,5 @@
-// Runs one paid AI job on one garment photo: "cutout" (fal.ai) or "tags" (Claude).
+// Runs one paid AI job: "cutout" (fal.ai) or "tags" (Claude) on one garment photo, or
+// "style" (Claude) on a description and picture sheets of the wardrobe.
 // The app calls it once per job, so either can fail or be retried on its own.
 // It exists to keep the two API keys off the phone. It stores no images.
 import { Buffer } from 'node:buffer'
@@ -9,11 +10,15 @@ import {
   CLAUDE_MODEL,
   FAL_MODEL,
   FAL_USD_PER_IMAGE,
+  MAX_BRIEF_CHARS,
   MAX_PHOTO_BYTES,
+  MAX_SHEETS,
   MONTHLY_CAP_USD,
+  STYLE_TIMEOUT_MS,
   claudeCostUsd,
 } from './config.ts'
 import { claudeFailure, falFailure } from './failures.ts'
+import { LOOKS_SCHEMA, STYLIST_PROMPT, parseLooks } from './stylist.ts'
 import { TAG_PROMPT, TAG_SCHEMA, parseTags } from './tags.ts'
 
 type RecordCost = (costUsd: number) => Promise<void>
@@ -55,41 +60,92 @@ async function cutout(photo: string, recordCost: RecordCost) {
   return { cutout: url }
 }
 
-async function tags(photo: string, recordCost: RecordCost) {
-  const client = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), timeout: CALL_TIMEOUT_MS, maxRetries: 1 })
+// Asks Claude and returns the checked answer. The cost counts even if it is unusable.
+async function askClaude<T>(
+  what: string,
+  request: Omit<Anthropic.MessageCreateParamsNonStreaming, 'model'>,
+  options: { timeout: number; maxRetries: number },
+  parse: (text: string) => T | null,
+  recordCost: RecordCost
+): Promise<T> {
+  const client = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), ...options })
   let message: Anthropic.Message
   try {
-    message = await client.messages.create({
-      model: CLAUDE_MODEL,
-      max_tokens: 4000,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: TAG_SCHEMA } },
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo } },
-            { type: 'text', text: TAG_PROMPT },
-          ],
-        },
-      ],
-    })
+    message = await client.messages.create({ model: CLAUDE_MODEL, ...request })
   } catch (e) {
     const status = e instanceof Anthropic.APIError ? e.status : undefined
     const detail = e instanceof Error ? e.message : String(e)
     console.error('Claude failed', status, detail)
-    throw new JobError(claudeFailure(status, detail))
+    throw new JobError(claudeFailure(status, detail, what))
   }
   await recordCost(claudeCostUsd(message.usage))
   const text = message.content.find((b) => b.type === 'text')?.text ?? ''
-  const parsed = message.stop_reason === 'end_turn' ? parseTags(text) : null
+  const parsed = message.stop_reason === 'end_turn' ? parse(text) : null
   if (!parsed) {
-    console.error('Unusable tags, stop_reason', message.stop_reason)
-    throw new JobError('Tagging gave no usable answer.')
+    console.error('Unusable answer', what, 'stop_reason', message.stop_reason)
+    throw new JobError(`${what} gave no usable answer.`)
   }
-  return { tags: parsed }
+  return parsed
 }
 
-const JOBS = { cutout, tags }
+const jpeg = (data: string) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data } })
+
+async function tags(photo: string, recordCost: RecordCost) {
+  return {
+    tags: await askClaude(
+      'Tagging',
+      {
+        max_tokens: 4000,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: TAG_SCHEMA } },
+        messages: [{ role: 'user', content: [jpeg(photo), { type: 'text', text: TAG_PROMPT }] }],
+      },
+      { timeout: CALL_TIMEOUT_MS, maxRetries: 1 },
+      parseTags,
+      recordCost
+    ),
+  }
+}
+
+async function style(sheets: string[], brief: string, recordCost: RecordCost) {
+  return {
+    looks: await askClaude(
+      'The stylist',
+      {
+        max_tokens: 8000,
+        system: STYLIST_PROMPT,
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: LOOKS_SCHEMA } },
+        messages: [{ role: 'user', content: [...sheets.map(jpeg), { type: 'text', text: brief }] }],
+      },
+      // No retry: there is no time for a second try, and it could be charged twice.
+      { timeout: STYLE_TIMEOUT_MS, maxRetries: 0 },
+      parseLooks,
+      recordCost
+    ),
+  }
+}
+
+const isPhoto = (f: FormDataEntryValue | null | undefined): f is File =>
+  f instanceof File && f.type === 'image/jpeg' && f.size <= MAX_PHOTO_BYTES
+const toBase64 = async (file: File) => Buffer.from(await file.arrayBuffer()).toString('base64')
+
+// Checks the request before any money is spent.
+async function readJob(form: FormData | null) {
+  const kind = form?.get('job')
+  if (kind === 'style') {
+    const brief = form?.get('brief')
+    const sheets = form?.getAll('sheet') ?? []
+    if (typeof brief !== 'string' || !brief || brief.length > MAX_BRIEF_CHARS || sheets.length === 0 || sheets.length > MAX_SHEETS || !sheets.every(isPhoto)) {
+      throw new JobError('Send a description and one to three JPEG sheets.', 400)
+    }
+    const pictures = await Promise.all(sheets.map(toBase64))
+    return { kind, run: (recordCost: RecordCost) => style(pictures, brief, recordCost) }
+  }
+  if (kind !== 'cutout' && kind !== 'tags') throw new JobError('Unknown job.', 400)
+  const photo = form?.get('photo')
+  if (!isPhoto(photo)) throw new JobError('Send one JPEG photo of at most 2 MB.', 400)
+  const picture = await toBase64(photo)
+  return { kind, run: (recordCost: RecordCost) => (kind === 'cutout' ? cutout : tags)(picture, recordCost) }
+}
 
 function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('Origin') ?? ''
@@ -108,13 +164,7 @@ export default {
     withSupabase({ auth: 'user', cors: { headers: corsHeaders(request) } }, async (req, ctx) => {
       try {
         if (req.method !== 'POST') throw new JobError('Use POST.', 405)
-        const form = await req.formData().catch(() => null)
-        const kind = form?.get('job')
-        const photo = form?.get('photo')
-        if (kind !== 'cutout' && kind !== 'tags') throw new JobError('Unknown job.', 400)
-        if (!(photo instanceof File) || photo.type !== 'image/jpeg' || photo.size > MAX_PHOTO_BYTES) {
-          throw new JobError('Send one JPEG photo of at most 2 MB.', 400)
-        }
+        const { kind, run } = await readJob(await req.formData().catch(() => null))
 
         const now = new Date()
         const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
@@ -130,8 +180,7 @@ export default {
           const { error } = await ctx.supabase.from('ai_usage').insert({ kind, cost_usd: costUsd })
           if (error) console.error('Could not record AI cost', kind, costUsd, error.message)
         }
-        const base64 = Buffer.from(await photo.arrayBuffer()).toString('base64')
-        return Response.json(await JOBS[kind](base64, recordCost))
+        return Response.json(await run(recordCost))
       } catch (e) {
         if (e instanceof JobError) return Response.json({ message: e.message }, { status: e.status })
         console.error('Unexpected failure', e)

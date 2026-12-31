@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-31: Style quiz and stylist
+- A quiz on the Suggest tab: pairs of outfits from the wardrobe to choose between, then styles, fit, colour
+  and free text. The answers can be changed or the quiz started over.
+- "More like this" and "Not for me" on every suggestion. An outfit turned down is not suggested again.
+- Quick suggestions stay free and follow the style profile.
+- The stylist: Claude looks at the garment pictures and the profile and gives three outfits with a reason and
+  a tip. Paid, and counted in the monthly AI budget.
+- `0006_style.sql`: `style_profiles`, and `style` as a kind of AI cost.
+
 ## 2026-12-31: More varied suggestions
 - Any two suggestions differ in at least two pieces. When there are no more, Suggest says so.
 - Any T-shirt will do for a workout, and T-shirts go with sweatpants.

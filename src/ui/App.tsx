@@ -19,6 +19,7 @@ import { DevBanner, ErrorNotice, Loading, Page, Placeholder, UpdateNotice } from
 import { BottomNav, TopBar } from './nav'
 import type { View } from './nav'
 import { useIntake } from './useIntake'
+import { useStylist } from './useStylist'
 
 type Session =
   | { status: 'checking' }
@@ -132,6 +133,7 @@ function SignedIn({ user }: { user: SessionUser }) {
     listGarment(garment)
     setJustAdded((ids) => [garment.id, ...ids.filter((id) => id !== garment.id)])
   })
+  const stylist = useStylist(user.id)
   const adding = intake.items.some((i) => i.problem === null)
 
   const onChanged = (id: string, change: Partial<Garment>) =>
@@ -149,7 +151,7 @@ function SignedIn({ user }: { user: SessionUser }) {
       <TopBar view={view} setView={setView} />
       <Page>
         {/* Updating reloads the page, which would throw unsaved work away. */}
-        {!unsaved && !adding && <UpdateNotice />}
+        {!unsaved && !adding && !stylist.asking && <UpdateNotice />}
         {view === 'wardrobe' && (
           <Wardrobe
             state={garments}
@@ -204,6 +206,7 @@ function SignedIn({ user }: { user: SessionUser }) {
         )}
         {view === 'suggest' && (
           <Suggest
+            stylist={stylist}
             garments={garments}
             onRetryGarments={() => loadGarments()}
             unsaved={unsaved}

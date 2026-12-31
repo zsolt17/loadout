@@ -6,6 +6,9 @@ import { editToRow, garmentToRow, outfitToRow, rowToDetails, rowToGarment, rowTo
 import type { GarmentRow, OutfitRow, TagsRow } from './mappers'
 import { monthStartISO, sumCosts } from '../engine/ai-spend'
 import type { Outfit } from '../engine/outfits'
+import { parseProfile } from '../engine/style'
+import type { StyleProfile } from '../engine/style'
+import type { RawLook } from '../engine/stylist'
 import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
 
 const BUCKET = 'garments'
@@ -129,12 +132,26 @@ export async function deleteOutfit(id: string): Promise<void> {
   if (error) throw failure(error, status)
 }
 
+// ---- Style -------------------------------------------------------------------
+// Null when the quiz was never taken.
+export async function getStyleProfile(): Promise<StyleProfile | null> {
+  const { data, error, status } = await supabase.from('style_profiles').select('profile').maybeSingle<{ profile: unknown }>()
+  if (error) throw failure(error, status)
+  return data && parseProfile(data.profile)
+}
+
+export async function saveStyleProfile(userId: string, profile: StyleProfile): Promise<void> {
+  assertWritable()
+  const { error, status } = await supabase.from('style_profiles').upsert({ user_id: userId, profile })
+  if (error) throw failure(error, status)
+}
+
 // ---- AI jobs (paid) ----------------------------------------------------------
-async function runJob<T>(job: 'cutout' | 'tags', photo: Blob): Promise<T> {
+async function runJob<T>(job: 'cutout' | 'tags' | 'style', add: (body: FormData) => void): Promise<T> {
   assertWritable()
   const body = new FormData()
   body.append('job', job)
-  body.append('photo', new File([photo], 'photo.jpg', { type: 'image/jpeg' }))
+  add(body)
   const { data, error } = await supabase.functions.invoke('garment-intake', { body })
   if (!error) return data as T
   if (error instanceof FunctionsHttpError) {
@@ -145,13 +162,24 @@ async function runJob<T>(job: 'cutout' | 'tags', photo: Blob): Promise<T> {
   throw Object.assign(new Error('The AI service could not be reached.'), { temporary: true })
 }
 
+const jpegFile = (picture: Blob) => new File([picture], 'photo.jpg', { type: 'image/jpeg' })
+const withPhoto = (photo: Blob) => (body: FormData) => body.append('photo', jpegFile(photo))
+
 // The garment on a transparent background, as a PNG data URI.
 export async function removeBackground(photo: Blob): Promise<string> {
-  return (await runJob<{ cutout: string }>('cutout', photo)).cutout
+  return (await runJob<{ cutout: string }>('cutout', withPhoto(photo))).cutout
 }
 
 export async function describePhoto(photo: Blob): Promise<GarmentDetails> {
-  return rowToDetails((await runJob<{ tags: TagsRow }>('tags', photo)).tags)
+  return rowToDetails((await runJob<{ tags: TagsRow }>('tags', withPhoto(photo))).tags)
+}
+
+export async function askStylist(brief: string, sheets: Blob[]): Promise<RawLook[]> {
+  const answer = await runJob<{ looks: RawLook[] }>('style', (body) => {
+    body.append('brief', brief)
+    sheets.forEach((s) => body.append('sheet', jpegFile(s)))
+  })
+  return answer.looks
 }
 
 export async function getMonthlyAiSpend(): Promise<number> {

@@ -23,6 +23,9 @@ const MAX_PER_SLOT = 7
 // Changing one piece does not make another outfit. Fewer suggestions are better than repeats.
 const MIN_DIFFERENCES = 2
 
+// Points for how much an outfit is to his liking; null without a style profile.
+export type Taste = ((list: Garment[]) => number) | null
+
 interface Candidate extends Suggestion {
   formality: number
 }
@@ -38,16 +41,22 @@ export function unavailable(garments: Garment[]): Need[] {
   ]
 }
 
-// The best outfits that also differ from each other, so there may be fewer than asked. Asking for more keeps the
-// first ones the same. The seed decides between equals, so a new day brings new ones.
-export function suggestOutfits(garments: Garment[], occasion: Occasion, today: Season, seed: string, count: number): Suggestion[] {
+// The best outfits that also differ from each other, so there may be fewer than asked.
+// Asking for more keeps the first ones the same. The seed decides between equals, so a
+// new day brings new ones.
+export function suggestOutfits(garments: Garment[], occasion: Occasion, today: Season, seed: string, count: number, taste: Taste = null): Suggestion[] {
   const season = weatherFor(occasion, today)
   const all = candidates(garments, occasion, season, seed)
   const best = all.reduce((max, c) => Math.max(max, c.total), 0)
   // Variety may cost a point, not more.
   let pool = all
     .filter((c) => c.total >= Math.max(GOOD_SCORE, best - 1))
-    .map((c) => ({ ...c, order: hash(seed + occasion + outfitKey(c.pieces)) }))
+    .map((c) => ({
+      ...c,
+      order: hash(seed + occasion + outfitKey(c.pieces)),
+      value: c.total - LEAN * Math.abs(c.formality - OCCASION_RULES[occasion].leansTo) + (taste?.(Object.values(wearing(c.pieces, garments))) ?? 0),
+    }))
+    .filter((c) => c.value > -Infinity)
     .sort((a, b) => b.total - a.total || a.order - b.order)
 
   const picked: Suggestion[] = []
@@ -56,7 +65,7 @@ export function suggestOutfits(garments: Garment[], occasion: Occasion, today: S
     let at = 0
     let top = -Infinity
     pool.forEach((c, i) => {
-      const value = c.total - repetition(c.pieces, used) - LEAN * Math.abs(c.formality - OCCASION_RULES[occasion].leansTo)
+      const value = c.value - repetition(c.pieces, used)
       if (value > top) [top, at] = [value, i]
     })
     const { pieces, total } = pool[at]

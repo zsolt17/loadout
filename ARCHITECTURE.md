@@ -26,6 +26,8 @@ and an outfit builder.
   and keeps its default. A trigger keeps `updated_at` current.
 - `outfits`: name, occasion and one garment per slot. Deleting a garment empties its slot.
 - `ai_usage`: one row per paid AI call with its cost. Append-only.
+- `style_profiles`: one row per user with the quiz answers and rated outfits as JSON. `engine/style.ts`
+  checks the shape when reading.
 - Storage bucket `garments`, private: `<user id>/<garment id>/photo.jpg` and `cutout.png`. The app shows
   them through signed links that expire after an hour.
 
@@ -60,8 +62,12 @@ touching anything the user already changed.
   same outfit always scores the same. A clear mistake caps it at 5. Nothing about it is stored.
 - **Each occasion is a small set of rules** in `engine/occasions.ts`: accepted formality, what it leans to, and
   at most one special wish, such as a suit. Beach and winter outdoor also set the weather.
-- **Suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks
+- **Quick suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks
   good ones that repeat few garments. The date is the seed: the same all day, different tomorrow.
+  The style profile adds or takes at most 2 points, so taste chooses between good outfits only.
+- **The stylist sees the wardrobe as numbered picture sheets.** Drawn on the phone, 30 garments a sheet, which
+  costs far less than one picture each. Claude answers with numbers, and `engine/stylist.ts` drops any
+  outfit that cannot be worn. His answers live in memory only, above the tabs.
 - **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
   again. The other way round, private photos could stay behind unseen.
 - **The list refreshes quietly.** Picture links expire, so an app left open reloads the list in the
