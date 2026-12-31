@@ -12,7 +12,7 @@ import { Settings } from './Settings'
 import { Suggest } from './Suggest'
 import { Wardrobe } from './Wardrobe'
 import type { GarmentsState } from './Wardrobe'
-import { DevBanner, ErrorNotice, Loading, Page } from './components'
+import { DevBanner, ErrorNotice, Loading, Page, UpdateNotice } from './components'
 import { BottomNav, TopBar } from './nav'
 import type { View } from './nav'
 
@@ -107,6 +107,8 @@ function SignedIn({ user }: { user: SessionUser }) {
     <>
       <TopBar view={view} setView={setView} />
       <Page>
+        {/* Not while adding: updating would throw the garment away. */}
+        {view !== 'add' && <UpdateNotice />}
         {view === 'wardrobe' && <Wardrobe state={garments} onRetry={loadGarments} onAdd={() => setView('add')} />}
         {view === 'add' && (
           <AddGarment userId={user.id} onDirtyChange={setUnsaved} onSaved={onSaved} onClose={() => setView('wardrobe')} />

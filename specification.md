@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2026-12-31: Update message and clearer AI errors
+- "New version, tap to update" appears when a new version has been installed, except while adding a garment.
+- AI errors name the cause: empty credit, refused key, service down.
+
 ## 2026-12-31: Phase 2, add garments
 - Add garment: take or choose a photo, automatic cut-out and details, check, save, add another.
 - `0002_add_garments.sql`: garment details, `ai_usage`, private photo bucket.

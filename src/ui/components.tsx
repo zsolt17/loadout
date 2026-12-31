@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { LoadError } from '../engine/load-error'
 import { DEV_WRITES_BLOCKED } from '../data/supabase'
-import { C, btnPrimary } from './theme'
+import { useUpdateReady } from './app-update'
+import { C, btnPrimary, btnSecondary } from './theme'
 
 // Content area. Owns the space reserved for the fixed bottom nav (60px + inset).
 export function Page({ children }: { children: ReactNode }) {
@@ -47,6 +48,18 @@ export function ErrorNotice({ error, onRetry }: { error: LoadError; onRetry: () 
         Retry
       </button>
     </Center>
+  )
+}
+
+export function UpdateNotice() {
+  if (!useUpdateReady()) return null
+  return (
+    <button
+      onClick={() => window.location.reload()}
+      style={{ ...btnSecondary, width: '100%', marginBottom: 16, borderColor: C.olive }}
+    >
+      New version, tap to update
+    </button>
   )
 }
 

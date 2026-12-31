@@ -44,6 +44,8 @@ sign-in, three tabs, and a wardrobe filled by photographing garments.
 - **Image work happens on the phone.** Edge Functions have 2 seconds of CPU and no image library.
 - **Saves can be retried.** The garment id is made on the phone and the row is upserted, so a save whose
   answer got lost is not stored twice.
+- **Updates wait for a tap.** A new version installs in the background, then the app offers to reload. It
+  never reloads by itself, because that could lose a garment being added.
 - **Online only.** The service worker caches the app shell, never data. There is no write queue.
 - **A failed session check is not "signed out".** Free Supabase projects pause after about a week
   without use. The app then says so and offers Retry instead of showing the sign-in form.

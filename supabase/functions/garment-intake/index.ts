@@ -13,6 +13,7 @@ import {
   MONTHLY_CAP_USD,
   claudeCostUsd,
 } from './config.ts'
+import { claudeFailure, falFailure } from './failures.ts'
 import { TAG_PROMPT, TAG_SCHEMA, parseTags } from './tags.ts'
 
 type RecordCost = (costUsd: number) => Promise<void>
@@ -42,8 +43,9 @@ async function cutout(photo: string, recordCost: RecordCost) {
     signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   })
   if (!res.ok) {
-    console.error('fal failed', res.status, (await res.text()).slice(0, 300))
-    throw new JobError(`Background removal failed (${res.status}).`)
+    const detail = (await res.text()).slice(0, 300)
+    console.error('fal failed', res.status, detail)
+    throw new JobError(falFailure(res.status, detail))
   }
   await recordCost(FAL_USD_PER_IMAGE)
   const url = (await res.json())?.image?.url
@@ -73,8 +75,9 @@ async function tags(photo: string, recordCost: RecordCost) {
     })
   } catch (e) {
     const status = e instanceof Anthropic.APIError ? e.status : undefined
-    console.error('Claude failed', status, e instanceof Error ? e.message : e)
-    throw new JobError(`Tagging failed${status ? ` (${status})` : ''}.`)
+    const detail = e instanceof Error ? e.message : String(e)
+    console.error('Claude failed', status, detail)
+    throw new JobError(claudeFailure(status, detail))
   }
   await recordCost(claudeCostUsd(message.usage))
   const text = message.content.find((b) => b.type === 'text')?.text ?? ''
