@@ -1,5 +1,102 @@
-import { Placeholder } from './components'
+import { useCallback, useEffect, useState } from 'react'
+import { getOutfits } from '../data/repository'
+import { describeLoadError } from '../engine/load-error'
+import type { LoadError } from '../engine/load-error'
+import { OCCASION_LABEL, outfitNotes, outfitTitle, wearing } from '../engine/outfits'
+import type { Outfit } from '../engine/outfits'
+import { FlatLay } from './FlatLay'
+import { OutfitBuilder } from './OutfitBuilder'
+import type { GarmentsState } from './Wardrobe'
+import { ErrorNotice, Loading, Placeholder } from './components'
+import { C, btnPrimary } from './theme'
 
-export function Outfits() {
-  return <Placeholder>Build and save outfits here, in a later version.</Placeholder>
+type OutfitsState = { status: 'loading' } | { status: 'error'; error: LoadError } | { status: 'ready'; outfits: Outfit[] }
+
+interface Props {
+  garments: GarmentsState
+  onRetryGarments: () => void
+  unsaved: boolean
+  onDirtyChange: (dirty: boolean) => void
+}
+
+export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: Props) {
+  const [state, setState] = useState<OutfitsState>({ status: 'loading' })
+  const [building, setBuilding] = useState<{ saved: Outfit | null } | null>(null)
+
+  const load = useCallback(async () => {
+    setState({ status: 'loading' })
+    try {
+      setState({ status: 'ready', outfits: await getOutfits() })
+    } catch (ex) {
+      setState({ status: 'error', error: describeLoadError(ex, navigator.onLine) })
+    }
+  }, [])
+  useEffect(() => {
+    void load()
+  }, [load])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [building])
+
+  if (garments.status === 'error') return <ErrorNotice error={garments.error} onRetry={onRetryGarments} />
+  if (state.status === 'error') return <ErrorNotice error={state.error} onRetry={load} />
+  if (garments.status === 'loading' || state.status === 'loading') return <Loading />
+
+  const close = (outfits: Outfit[]) => {
+    setState({ status: 'ready', outfits })
+    setBuilding(null)
+  }
+
+  if (building) {
+    const others = state.outfits.filter((o) => o.id !== building.saved?.id)
+    return (
+      <OutfitBuilder
+        garments={garments.garments}
+        saved={building.saved}
+        onDirtyChange={onDirtyChange}
+        onSaved={(outfit) =>
+          close(building.saved ? state.outfits.map((o) => (o.id === outfit.id ? outfit : o)) : [outfit, ...others])
+        }
+        onDeleted={() => close(others)}
+        onClose={() => {
+          if (!unsaved || window.confirm('Discard your changes?')) setBuilding(null)
+        }}
+      />
+    )
+  }
+
+  return (
+    <>
+      <button style={{ ...btnPrimary, width: '100%', marginBottom: 16 }} onClick={() => setBuilding({ saved: null })}>
+        Build outfit
+      </button>
+      {state.outfits.length === 0 && <Placeholder>No saved outfits yet</Placeholder>}
+      <ul style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 14 }}>
+        {state.outfits.map((outfit) => {
+          const worn = wearing(outfit.pieces, garments.garments)
+          return (
+            <li key={outfit.id} style={{ minWidth: 0 }}>
+              <button
+                onClick={() => setBuilding({ saved: outfit })}
+                style={{ display: 'block', width: '100%', background: 'transparent', border: 'none', color: C.text, textAlign: 'left', cursor: 'pointer' }}
+              >
+                <div style={{ aspectRatio: '4 / 5' }}>
+                  <FlatLay worn={worn} />
+                </div>
+                <div style={{ marginTop: 6, fontSize: 15, overflowWrap: 'anywhere' }}>{outfitTitle(outfit)}</div>
+                {outfit.name && outfit.occasion && (
+                  <div style={{ fontSize: 13, color: C.muted }}>{OCCASION_LABEL[outfit.occasion]}</div>
+                )}
+                {outfitNotes(worn).map((note) => (
+                  <div key={note} style={{ fontSize: 13, color: C.muted }}>
+                    {note}
+                  </div>
+                ))}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
 }

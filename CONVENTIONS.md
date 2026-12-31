@@ -16,7 +16,8 @@ Node 22 or newer (`.nvmrc`).
   only what inline styles cannot do.
 - Tests sit next to the code as `*.test.ts`.
 - Lists of allowed values live in `engine/garments.ts`. The database constraints and the Edge Function's
-  `tags.ts` repeat them, and tests fail when they differ. Change all three together.
+  `tags.ts` repeat them, and tests fail when they differ. Change all three together. Slots and occasions
+  live in `engine/outfits.ts` and are tested against `0003_outfits.sql` in the same way.
 - User-facing load failures go through `describeLoadError()` in `engine/load-error.ts`.
 
 ## Writes

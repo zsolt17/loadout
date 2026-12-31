@@ -1,5 +1,6 @@
+import type { Outfit } from '../engine/outfits'
 import type { NewGarment } from '../engine/types'
-import { garmentToRow, rowToGarment } from './mappers'
+import { garmentToRow, outfitToRow, rowToGarment, rowToOutfit } from './mappers'
 
 const garment: NewGarment = {
   name: null,
@@ -38,4 +39,15 @@ it('reads the same garment back unchanged', () => {
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-02T00:00:00Z',
   })
+})
+
+it('writes an outfit and reads it back unchanged', () => {
+  const outfit: Outfit = {
+    id: 'o1',
+    name: 'Monday',
+    occasion: 'office',
+    pieces: { outer: 'a', mid: 'b', top: 'c', bottom: 'd', shoes: 'e', belt: 'f', tie: null },
+  }
+  expect(outfitToRow(outfit)).toMatchObject({ outer_id: 'a', shoes_id: 'e', tie_id: null })
+  expect(rowToOutfit(outfitToRow(outfit))).toEqual(outfit)
 })

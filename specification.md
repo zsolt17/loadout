@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-31: Phase 4, outfits
+- Outfit builder: seven slots, a flat lay of the cut-outs, optional name and occasion.
+- Pieces change by tapping a picture or swiping the piece in the flat lay.
+- Pieces in the wash are left out, wishlist pieces on request.
+- Saved outfits can be opened, changed and deleted, and say when a piece is in the wash.
+- `0003_outfits.sql`: the `outfits` table.
+
 ## 2026-12-31: Phase 3, wardrobe
 - Photo grid grouped by category, with owned, in the wash, wishlist and retired.
 - Filter by colour and formality.

@@ -98,7 +98,7 @@ export function Choice<T extends string | number>({ label, values, labels, swatc
   )
 }
 
-function Text({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function Text({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label>
       <span style={lbl}>{label}</span>

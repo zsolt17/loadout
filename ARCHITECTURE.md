@@ -5,7 +5,8 @@ What changed and when: `specification.md`.
 
 ## What it is
 A personal digital wardrobe for one user, installed on an iPhone as a PWA. It has
-sign-in, three tabs, and a wardrobe filled by photographing garments, with filters, editing and laundry.
+sign-in, three tabs, and a wardrobe filled by photographing garments, with filters, editing and laundry,
+and an outfit builder.
 
 ## Parts
 - **Frontend:** Vite, React 18, strict TypeScript. Static files on GitHub Pages under `/loadout/`.
@@ -22,6 +23,7 @@ sign-in, three tabs, and a wardrobe filled by photographing garments, with filte
 
 ## Data
 - `garments`: owner, details, status, picture paths and timestamps. A trigger keeps `updated_at` current.
+- `outfits`: name, occasion and one garment per slot. Deleting a garment empties its slot.
 - `ai_usage`: one row per paid AI call with its cost. Append-only.
 - Storage bucket `garments`, private: `<user id>/<garment id>/photo.jpg` and `cutout.png`. The app shows
   them through signed links that expire after an hour.
@@ -44,6 +46,9 @@ sign-in, three tabs, and a wardrobe filled by photographing garments, with filte
 - **Image work happens on the phone.** Edge Functions have 2 seconds of CPU and no image library.
 - **Saves can be retried.** The garment id is made on the phone and the row is upserted, so a save whose
   answer got lost is not stored twice.
+- **Outfits point at (garment, owner).** Foreign keys ignore Row Level Security, so the owner is part of
+  the key. Without it an outfit could refer to someone else's garment.
+- **A suit is one garment.** It sits in the jacket slot and covers the pants slot.
 - **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
   again. The other way round, private photos could stay behind unseen.
 - **The status saves at once, other edits wait for Save.** Sending something to the wash should take one tap.

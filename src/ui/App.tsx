@@ -131,8 +131,8 @@ function SignedIn({ user }: { user: SessionUser }) {
     <>
       <TopBar view={view} setView={setView} />
       <Page>
-        {/* Not while adding or editing: updating would throw that away. */}
-        {view !== 'add' && view !== 'garment' && <UpdateNotice />}
+        {/* Updating reloads the page, which would throw unsaved work away. */}
+        {!unsaved && <UpdateNotice />}
         {view === 'wardrobe' && (
           <Wardrobe
             state={garments}
@@ -168,7 +168,9 @@ function SignedIn({ user }: { user: SessionUser }) {
         {view === 'add' && (
           <AddGarment userId={user.id} onDirtyChange={setUnsaved} onSaved={onSaved} onClose={() => setView('wardrobe')} />
         )}
-        {view === 'outfits' && <Outfits />}
+        {view === 'outfits' && (
+          <Outfits garments={garments} onRetryGarments={() => loadGarments()} unsaved={unsaved} onDirtyChange={setUnsaved} />
+        )}
         {view === 'suggest' && <Suggest />}
         {view === 'settings' && <Settings email={user.email} />}
       </Page>

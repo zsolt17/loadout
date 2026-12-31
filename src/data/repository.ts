@@ -2,9 +2,10 @@
 // and throw on error. Writes and paid calls must call assertWritable() first.
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { assertWritable, supabase } from './supabase'
-import { editToRow, garmentToRow, rowToDetails, rowToGarment } from './mappers'
-import type { GarmentRow, TagsRow } from './mappers'
+import { editToRow, garmentToRow, outfitToRow, rowToDetails, rowToGarment, rowToOutfit } from './mappers'
+import type { GarmentRow, OutfitRow, TagsRow } from './mappers'
 import { monthStartISO, sumCosts } from '../engine/ai-spend'
+import type { Outfit } from '../engine/outfits'
 import type { Garment, GarmentDetails, NewGarment, Status } from '../engine/types'
 
 const BUCKET = 'garments'
@@ -108,6 +109,30 @@ export async function deleteGarment(id: string, userId: string): Promise<void> {
   const files = await supabase.storage.from(BUCKET).remove(Object.values(pictureFiles(userId, id)))
   if (files.error) throw failure(files.error, (files.error as { status?: number }).status ?? 0)
   const { error, status } = await supabase.from('garments').delete().eq('id', id)
+  if (error) throw failure(error, status)
+}
+
+// ---- Outfits -----------------------------------------------------------------
+export async function getOutfits(): Promise<Outfit[]> {
+  const { data, error, status } = await supabase
+    .from('outfits')
+    .select('id, name, occasion, outer_id, mid_id, top_id, bottom_id, shoes_id, belt_id, tie_id')
+    .order('created_at', { ascending: false })
+    .overrideTypes<OutfitRow[], { merge: false }>()
+  if (error) throw failure(error, status)
+  return data.map(rowToOutfit)
+}
+
+// Creates or replaces. Pass the same id when retrying.
+export async function saveOutfit(outfit: Outfit): Promise<void> {
+  assertWritable()
+  const { error, status } = await supabase.from('outfits').upsert(outfitToRow(outfit))
+  if (error) throw failure(error, status)
+}
+
+export async function deleteOutfit(id: string): Promise<void> {
+  assertWritable()
+  const { error, status } = await supabase.from('outfits').delete().eq('id', id)
   if (error) throw failure(error, status)
 }
 

@@ -1,3 +1,4 @@
+import type { Outfit } from '../engine/outfits'
 import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
 
 // Pure row <-> app-object conversion. Rows are snake_case, app objects camelCase.
@@ -85,4 +86,49 @@ export function garmentToRow(
   paths: { photo: string; cutout: string | null }
 ): GarmentWriteRow {
   return { id, ...editToRow(g), photo_path: paths.photo, cutout_path: paths.cutout }
+}
+
+export interface OutfitRow {
+  id: string
+  name: string | null
+  occasion: Outfit['occasion']
+  outer_id: string | null
+  mid_id: string | null
+  top_id: string | null
+  bottom_id: string | null
+  shoes_id: string | null
+  belt_id: string | null
+  tie_id: string | null
+}
+
+export function rowToOutfit(row: OutfitRow): Outfit {
+  return {
+    id: row.id,
+    name: row.name,
+    occasion: row.occasion,
+    pieces: {
+      outer: row.outer_id,
+      mid: row.mid_id,
+      top: row.top_id,
+      bottom: row.bottom_id,
+      shoes: row.shoes_id,
+      belt: row.belt_id,
+      tie: row.tie_id,
+    },
+  }
+}
+
+export function outfitToRow({ id, name, occasion, pieces }: Outfit): OutfitRow {
+  return {
+    id,
+    name,
+    occasion,
+    outer_id: pieces.outer,
+    mid_id: pieces.mid,
+    top_id: pieces.top,
+    bottom_id: pieces.bottom,
+    shoes_id: pieces.shoes,
+    belt_id: pieces.belt,
+    tie_id: pieces.tie,
+  }
 }

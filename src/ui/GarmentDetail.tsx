@@ -63,7 +63,7 @@ export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDel
   }
 
   function onDelete() {
-    if (!window.confirm(`Delete "${garmentTitle(garment)}" and its pictures? This cannot be undone.`)) return
+    if (!window.confirm(`Delete "${garmentTitle(garment)}" and its pictures? It also leaves your saved outfits. This cannot be undone.`)) return
     void run('delete', 'Not deleted.', async () => {
       await deleteGarment(garment.id, userId)
       onDeleted()
