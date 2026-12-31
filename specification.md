@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2026-12-31: The stylist's outfits stay
+- Outfits from the stylist stay on the device after closing the app, up to 15 per occasion and weather.
+- Each can be removed. One with a deleted garment is no longer shown.
+
 ## 2026-12-31: Style quiz and stylist
 - A quiz on the Suggest tab: pairs of outfits from the wardrobe to choose between, then styles, fit, colour
   and free text. The answers can be changed or the quiz started over.

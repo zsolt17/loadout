@@ -7,6 +7,7 @@ import type { Occasion, Outfit, Pieces } from '../engine/outfits'
 import { SEASONS, SEASON_LABEL, seasonOf } from '../engine/score'
 import { idsOf, opinionOf, remember, tasteFrom, tookQuiz, NO_STYLE } from '../engine/style'
 import type { StyleProfile } from '../engine/style'
+import { wearableLooks } from '../engine/stylist'
 import type { Look } from '../engine/stylist'
 import { GOOD_SCORE, suggestOutfits, unavailable } from '../engine/suggest'
 import type { Suggestion } from '../engine/suggest'
@@ -105,7 +106,7 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
     return <Rating value={opinion} onRate={(v) => void stylist.save(remember(profile ?? NO_STYLE, ids, v === opinion ? null : v))} />
   }
   const key = occasion && lookKey(occasion, season)
-  const looks = (key && stylist.looks[key]) || []
+  const looks = wearableLooks((key && stylist.looks[key]) || [], list)
 
   const missing = unavailable(list)
   const shown = found.slice(round * PER_ROUND, (round + 1) * PER_ROUND)
@@ -208,6 +209,9 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
                     look={look}
                     worn={wearing(look.pieces, list)}
                     onOpen={() => open(look.pieces, look.name)}
+                    onRemove={() => {
+                      if (window.confirm(`Remove "${look.name}"? Your garments and saved outfits stay.`)) stylist.remove(key!, look)
+                    }}
                     rating={rating(look.pieces)}
                   />
                 ))}
@@ -261,7 +265,7 @@ function Rating({ value, onRate }: { value: 'liked' | 'disliked' | null; onRate:
   )
 }
 
-function LookCard({ look, worn, onOpen, rating }: { look: Look; worn: ReturnType<typeof wearing>; onOpen: () => void; rating: ReactNode }) {
+function LookCard({ look, worn, onOpen, onRemove, rating }: { look: Look; worn: ReturnType<typeof wearing>; onOpen: () => void; onRemove: () => void; rating: ReactNode }) {
   return (
     <li>
       <button
@@ -276,6 +280,9 @@ function LookCard({ look, worn, onOpen, rating }: { look: Look; worn: ReturnType
         <span style={{ display: 'block', fontSize: 15, marginTop: 6, color: C.muted }}>How to wear it: {look.tip}</span>
       </button>
       {rating}
+      <button onClick={onRemove} style={{ ...btnSecondary, width: '100%', marginTop: 8, fontSize: 14, fontWeight: 500, color: C.muted }}>
+        Remove
+      </button>
     </li>
   )
 }

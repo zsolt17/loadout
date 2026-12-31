@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { LOOKS_SCHEMA, parseLooks } from '../../supabase/functions/garment-intake/stylist.ts'
 import { NO_PIECES } from './outfits'
 import { NO_STYLE, QUIZ_LENGTH, answerPair, idsOf, opinionOf, parseProfile, quizPair, remember, tasteFrom, tookQuiz } from './style'
-import { buildBrief, numbered, toLooks } from './stylist'
+import { addLooks, buildBrief, numbered, parseLooksByKey, removeLook, toLooks, wearableLooks } from './stylist'
 import { suggestOutfits } from './suggest'
 import type { Category, Color, Formality, Garment } from './types'
 
@@ -121,6 +121,21 @@ describe('stylist', () => {
     const [first, ...rest] = toLooks([look, look], list)
     expect(rest).toEqual([])
     expect(toLooks([look], list, [first.pieces])).toEqual([])
+  })
+  it('keeps looks through storage, newest first, and drops what is broken', () => {
+    const [a] = toLooks([raw('white tee', 'blue jeans', 'black boots')], list)
+    const [b] = toLooks([raw('black tee', 'blue jeans', 'black boots')], list)
+    const kept = addLooks(addLooks({}, 'date cold', [a]), 'date cold', [b])
+    expect(parseLooksByKey(JSON.parse(JSON.stringify(kept)))).toEqual({ 'date cold': [b, a] })
+    expect(removeLook(kept, 'date cold', b)).toEqual({ 'date cold': [a] })
+    expect(wearableLooks([a, b], list.filter((g) => g.id !== 'black tee'))).toEqual([a])
+    expect(parseLooksByKey({ x: [null, { ...a, pieces: {} }, { ...a, why: 1 }, a], y: 3 })).toEqual({ x: [a], y: [] })
+    for (const bad of [null, [], 'x', 4]) expect(parseLooksByKey(bad)).toEqual({})
+  })
+  it('does not keep looks without end', () => {
+    const look = (name: string) => ({ name, why: '', tip: '', pieces: NO_PIECES })
+    const all = [...Array(20).keys()].reduce((k, n) => addLooks(k, 'k', [look(`${n}`)]), {} as ReturnType<typeof addLooks>)
+    expect([all.k.length, all.k[0].name]).toEqual([15, '19'])
   })
   it('a suit needs no pants', () => {
     expect(toLooks([raw('suit', 'white shirt', 'khaki chino', 'black boots')], list)[0].pieces).toMatchObject({ outer: 'suit', bottom: null })

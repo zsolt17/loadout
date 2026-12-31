@@ -67,7 +67,8 @@ touching anything the user already changed.
   The style profile adds or takes at most 2 points, so taste chooses between good outfits only.
 - **The stylist sees the wardrobe as numbered picture sheets.** Drawn on the phone, 30 garments a sheet, which
   costs far less than one picture each. Claude answers with numbers, and `engine/stylist.ts` drops any
-  outfit that cannot be worn. His answers live in memory only, above the tabs.
+  outfit that cannot be worn. Answers are kept
+  on the device (localStorage `loadout-looks-<user id>`), not in the database.
 - **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
   again. The other way round, private photos could stay behind unseen.
 - **The list refreshes quietly.** Picture links expire, so an app left open reloads the list in the

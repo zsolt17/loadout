@@ -16,6 +16,40 @@ export interface Look {
   pieces: Pieces
 }
 
+// Per occasion and weather, newest first.
+export type LooksByKey = Record<string, Look[]>
+
+const MAX_KEPT = 15
+
+export const addLooks = (all: LooksByKey, key: string, looks: Look[]): LooksByKey => ({
+  ...all,
+  [key]: [...looks, ...(all[key] ?? [])].slice(0, MAX_KEPT),
+})
+
+export const removeLook = (all: LooksByKey, key: string, look: Look): LooksByKey => ({
+  ...all,
+  [key]: (all[key] ?? []).filter((l) => outfitKey(l.pieces) !== outfitKey(look.pieces)),
+})
+
+// Leaves out looks with a garment that is no longer in the wardrobe.
+export function wearableLooks(looks: Look[], garments: Garment[]): Look[] {
+  const ids = new Set(garments.map((g) => g.id))
+  return looks.filter((l) => SLOTS.every((slot) => l.pieces[slot] === null || ids.has(l.pieces[slot])))
+}
+
+// Reads what the device kept, dropping whatever this version cannot use.
+export function parseLooksByKey(value: unknown): LooksByKey {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const isLook = (l: Partial<Look> | null) =>
+    typeof l === 'object' &&
+    l !== null &&
+    [l.name, l.why, l.tip].every((t) => typeof t === 'string') &&
+    typeof l.pieces === 'object' &&
+    l.pieces !== null &&
+    SLOTS.every((slot) => l.pieces![slot] === null || typeof l.pieces![slot] === 'string')
+  return Object.fromEntries(Object.entries(value).map(([key, looks]) => [key, Array.isArray(looks) ? looks.filter(isLook) : []]))
+}
+
 // What the edge function returns: garments by their number on the picture sheet.
 export interface RawLook {
   name: string
