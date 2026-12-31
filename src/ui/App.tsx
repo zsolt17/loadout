@@ -171,7 +171,18 @@ function SignedIn({ user }: { user: SessionUser }) {
         {view === 'outfits' && (
           <Outfits garments={garments} onRetryGarments={() => loadGarments()} unsaved={unsaved} onDirtyChange={setUnsaved} />
         )}
-        {view === 'suggest' && <Suggest />}
+        {view === 'suggest' && (
+          <Suggest
+            garments={garments}
+            onRetryGarments={() => loadGarments()}
+            unsaved={unsaved}
+            onDirtyChange={setUnsaved}
+            onSaved={() => {
+              setUnsaved(false)
+              setViewNow('outfits')
+            }}
+          />
+        )}
         {view === 'settings' && <Settings email={user.email} />}
       </Page>
       <BottomNav view={view} setView={setView} />

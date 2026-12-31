@@ -18,6 +18,7 @@ import {
   wearsSuit,
 } from '../engine/outfits'
 import type { Outfit, Slot } from '../engine/outfits'
+import type { Season } from '../engine/score'
 import { bestSwap, missingPiece, missingSlots, scoreOutfit, seasonOf } from '../engine/score'
 import type { Garment } from '../engine/types'
 import { FlatLay } from './FlatLay'
@@ -28,18 +29,20 @@ import { C, btnPrimary, btnSecondary, lbl } from './theme'
 interface Props {
   garments: Garment[]
   saved: Outfit | null // null for a new outfit
+  start?: Outfit // what a new outfit begins with, such as a suggestion
+  startSeason?: Season
   onDirtyChange: (dirty: boolean) => void
   onSaved: (outfit: Outfit) => void
   onDeleted: (id: string) => void
   onClose: () => void
 }
 
-export function OutfitBuilder({ garments, saved, onDirtyChange, onSaved, onDeleted, onClose }: Props) {
+export function OutfitBuilder({ garments, saved, start: suggested, startSeason, onDirtyChange, onSaved, onDeleted, onClose }: Props) {
   // A fixed id, so a retried save cannot store the outfit twice.
-  const [start] = useState<Outfit>(() => saved ?? { id: crypto.randomUUID(), name: null, occasion: null, pieces: NO_PIECES })
+  const [start] = useState<Outfit>(() => saved ?? suggested ?? { id: crypto.randomUUID(), name: null, occasion: null, pieces: NO_PIECES })
   const [outfit, setOutfit] = useState(start)
   const [withWishlist, setWithWishlist] = useState(false)
-  const [season, setSeason] = useState(() => seasonOf(new Date()))
+  const [season, setSeason] = useState(() => startSeason ?? seasonOf(new Date()))
   const [showScore, setShowScore] = useState(false)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [error, setError] = useState('')
@@ -164,7 +167,7 @@ export function OutfitBuilder({ garments, saved, onDirtyChange, onSaved, onDelet
 
         <div style={{ display: 'grid', gap: 12 }}>
           {error && <ErrorText>{error}</ErrorText>}
-          <button type="submit" disabled={empty || !dirty} style={btnPrimary}>
+          <button type="submit" disabled={empty || (saved !== null && !dirty)} style={btnPrimary}>
             {busy === 'save' ? 'Saving…' : saved ? 'Save changes' : 'Save outfit'}
           </button>
           {saved && (

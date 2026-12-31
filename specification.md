@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-31: Phase 6a, suggestions
+- Three complete outfits for an occasion and the weather, with scores, and three more on request.
+- Only available pieces, and only outfits that score 7 or more without a clear mistake.
+- A suggestion opens in the builder, to change or save.
+
 ## 2026-12-31: Phase 5, outfit score
 - Live score out of 10 in the builder, with reasons per part and one suggested change.
 - Suggestions use available pieces. When none helps, it names one in the wash, or else one to buy.

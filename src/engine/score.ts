@@ -33,7 +33,7 @@ const MISTAKE_CAP = 5
 
 const LEVEL: Record<Formality, string> = { 1: 'sporty', 2: 'relaxed', 3: 'casual', 4: 'smart', 5: 'formal' }
 
-const ACCEPTS: Record<Occasion, readonly [number, number]> = { office: [3, 4], casual: [2, 4], evening: [3, 5] }
+export const ACCEPTS: Record<Occasion, readonly [number, number]> = { office: [3, 4], casual: [2, 4], evening: [3, 5] }
 
 // Shades so close that they look like a failed match.
 const NEAR_MISSES: readonly (readonly [Color, Color])[] = [

@@ -42,6 +42,9 @@ export const SLOT_CATEGORIES: Record<Slot, readonly Category[]> = {
 
 export const NO_PIECES: Pieces = { outer: null, mid: null, top: null, bottom: null, shoes: null, belt: null, tie: null }
 
+// The same for two outfits of the same pieces.
+export const outfitKey = (pieces: Pieces) => SLOTS.map((slot) => pieces[slot] ?? '').join('|')
+
 export type Wearing = Partial<Record<Slot, Garment>>
 
 // The garments behind the ids. Ones that no longer exist leave their slot empty.
