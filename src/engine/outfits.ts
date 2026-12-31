@@ -1,7 +1,7 @@
 import { garmentTitle } from './garments'
 import type { Category, Garment } from './types'
 
-export const SLOTS = ['outer', 'mid', 'top', 'bottom', 'shoes', 'belt', 'tie'] as const
+export const SLOTS = ['outer', 'mid', 'top', 'base', 'bottom', 'shoes', 'belt', 'tie'] as const
 export type Slot = (typeof SLOTS)[number]
 
 // Mirrors the CHECK constraint in 0003_outfits.sql (tested).
@@ -21,26 +21,32 @@ export interface Outfit {
 export const SLOT_LABEL: Record<Slot, string> = {
   outer: 'Jacket or suit',
   mid: 'Pullover or hoodie',
-  top: 'Shirt or T-shirt',
+  top: 'Shirt',
+  base: 'T-shirt',
   bottom: 'Pants',
   shoes: 'Shoes',
   belt: 'Belt',
   tie: 'Tie',
 }
 
+// What an outfit cannot do without, named by what would fill it.
+export type Need = 'top' | 'bottom' | 'shoes'
+export const NEED_LABEL: Record<Need, string> = { top: 'a top', bottom: 'pants', shoes: 'shoes' }
+
 export const OCCASION_LABEL: Record<Occasion, string> = { office: 'Office', casual: 'Casual', evening: 'Evening' }
 
 export const SLOT_CATEGORIES: Record<Slot, readonly Category[]> = {
   outer: ['jacket', 'suit'],
   mid: ['pullover', 'hoodie'],
-  top: ['tshirt', 'shirt'],
+  top: ['shirt'],
+  base: ['tshirt'],
   bottom: ['pants', 'sweatpants'],
   shoes: ['shoes'],
   belt: ['belt'],
   tie: ['tie'],
 }
 
-export const NO_PIECES: Pieces = { outer: null, mid: null, top: null, bottom: null, shoes: null, belt: null, tie: null }
+export const NO_PIECES: Pieces = { outer: null, mid: null, top: null, base: null, bottom: null, shoes: null, belt: null, tie: null }
 
 // The same for two outfits of the same pieces.
 export const outfitKey = (pieces: Pieces) => SLOTS.map((slot) => pieces[slot] ?? '').join('|')

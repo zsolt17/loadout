@@ -1,6 +1,6 @@
 import { COLOR_LABEL, garmentTitle } from './garments'
 import { OCCASIONS, OCCASION_LABEL, SLOTS, SLOT_LABEL, choicesFor, putOn, wearing, wearsSuit } from './outfits'
-import type { Occasion, Pieces, Slot, Wearing } from './outfits'
+import type { Need, Occasion, Pieces, Slot, Wearing } from './outfits'
 import type { Color, Formality, Garment } from './types'
 
 export const SEASONS = ['cold', 'mild', 'warm'] as const
@@ -61,9 +61,9 @@ const LEATHER: Partial<Record<Color, 'black' | 'brown'>> = {
 }
 
 // What is still needed before a score says anything.
-export function missingSlots(worn: Wearing): Slot[] {
-  const missing: Slot[] = []
-  if (!worn.top && !worn.mid) missing.push('top')
+export function missingSlots(worn: Wearing): Need[] {
+  const missing: Need[] = []
+  if (!worn.top && !worn.base && !worn.mid) missing.push('top')
   if (!worn.bottom && !wearsSuit(worn)) missing.push('bottom')
   if (!worn.shoes) missing.push('shoes')
   return missing
@@ -84,7 +84,8 @@ interface Result {
   mistake: boolean
 }
 
-const wornList = (worn: Wearing) => SLOTS.flatMap((slot) => worn[slot] ?? [])
+// The pieces that set the style. A T-shirt under a shirt is only an undershirt.
+const wornList = (worn: Wearing) => SLOTS.flatMap((slot) => (slot === 'base' && worn.top ? [] : (worn[slot] ?? [])))
 
 function result(label: string, max: number, lost: number, problems: string[], fine: string, mistake = false): Result {
   return { part: { label, max, points: Math.max(0, max - lost), reasons: problems.length ? problems : [fine] }, mistake }
@@ -102,7 +103,7 @@ function formalityPart(worn: Wearing): Result {
     problems.push(`Too casual for a suit: ${garmentTitle(worn.shoes)}`)
     mistake = true
   }
-  if (worn.tie && worn.top?.category !== 'shirt') {
+  if (worn.tie && !worn.top) {
     problems.push('A tie needs a shirt')
     mistake = true
   }
@@ -115,14 +116,16 @@ function formalityPart(worn: Wearing): Result {
 function colorPart(worn: Wearing): Result {
   const problems: string[] = []
   // What meets at the waist. A jacket over it is judged separately.
-  const upper = worn.mid ?? worn.top
+  const upper = worn.mid ?? worn.top ?? worn.base
   const lower = wearsSuit(worn) ? worn.outer : worn.bottom
   const jacket = wearsSuit(worn) ? undefined : worn.outer
 
   if (upper && lower) {
     const [a, b] = [upper.colorMain, lower.colorMain]
-    // The same colour twice is fine once a different jacket breaks it up.
-    const brokenUp = jacket !== undefined && jacket.colorMain !== a
+    // The same colour twice is fine once a different jacket, or a T-shirt under
+    // an open shirt, breaks it up.
+    const undershirt = !worn.mid && worn.top ? worn.base : undefined
+    const brokenUp = [jacket, undershirt].some((g) => g && g.colorMain !== a)
     if (a === b && a !== 'other' && !brokenUp) problems.push(`${COLOR_LABEL[a]} on ${COLOR_LABEL[a].toLowerCase()} has little contrast`)
     else if (nearMiss(a, b) || (isPair(a, b, 'black', 'charcoal') && !brokenUp)) problems.push(almostMatch(upper, lower))
   }
@@ -207,7 +210,7 @@ export interface Swap {
 }
 
 // Smaller changes first, so equal scores keep most of the outfit.
-const SWAP_ORDER: readonly Slot[] = ['belt', 'shoes', 'tie', 'mid', 'top', 'outer', 'bottom']
+const SWAP_ORDER: readonly Slot[] = ['belt', 'shoes', 'tie', 'mid', 'top', 'base', 'outer', 'bottom']
 
 // The single change that raises the score most, from pieces that are available.
 export function bestSwap(

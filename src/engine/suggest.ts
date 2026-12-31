@@ -1,5 +1,5 @@
 import { NO_PIECES, SLOTS, choicesFor, outfitKey, wearing, wearsSuit } from './outfits'
-import type { Occasion, Pieces, Slot } from './outfits'
+import type { Need, Occasion, Pieces, Slot } from './outfits'
 import { ACCEPTS, scoreOutfit } from './score'
 import type { Season } from './score'
 import type { Garment } from './types'
@@ -24,12 +24,12 @@ interface Candidate extends Suggestion {
   formality: number
 }
 
-// Slots without a single available piece, where every outfit needs one.
-export function unavailable(garments: Garment[]): Slot[] {
+// What every outfit needs and no available piece can fill.
+export function unavailable(garments: Garment[]): Need[] {
   const has = (slot: Slot) => choicesFor(slot, garments, false, null).length > 0
   const suit = choicesFor('outer', garments, false, null).some((g) => g.category === 'suit')
   return [
-    ...(has('top') || has('mid') ? [] : ['top' as const]),
+    ...(has('top') || has('base') || has('mid') ? [] : ['top' as const]),
     ...(has('bottom') || suit ? [] : ['bottom' as const]),
     ...(has('shoes') ? [] : ['shoes' as const]),
   ]
@@ -65,19 +65,19 @@ export function suggestOutfits(garments: Garment[], occasion: Occasion, season: 
   return picked
 }
 
-// How much of an outfit was already suggested. A T-shirt under a pullover hardly shows.
+// How much of an outfit was already suggested. What is under a pullover hardly shows.
 function repetition(pieces: Pieces, used: Map<string, number>): number {
   return SLOTS.reduce((sum, slot) => {
     const times = used.get(pieces[slot] ?? '') ?? 0
-    return sum + times * (slot === 'top' && pieces.mid ? 0.25 : slot === 'shoes' ? 0.5 : 1)
+    return sum + times * ((slot === 'top' || slot === 'base') && pieces.mid ? 0.25 : slot === 'shoes' ? 0.5 : 1)
   }, 0)
 }
 
 function candidates(garments: Garment[], occasion: Occasion, season: Season, seed: string): Candidate[] {
   const [min, max] = ACCEPTS[occasion]
   // Pieces outside the dress code only when a slot has nothing else.
-  const choices = (slot: Slot) => {
-    const available = choicesFor(slot, garments, false, null)
+  const choices = (...slots: Slot[]) => {
+    const available = slots.flatMap((slot) => choicesFor(slot, garments, false, null))
     const fitting = available.filter((g) => g.formality >= min && g.formality <= max)
     const list = fitting.length > 0 ? fitting : available
     if (list.length <= MAX_PER_SLOT) return list
@@ -86,7 +86,7 @@ function candidates(garments: Garment[], occasion: Occasion, season: Season, see
   const orNone = (list: Garment[]) => [null, ...list]
   const mids = season === 'warm' ? [null] : orNone(choices('mid'))
   const outers = orNone(choices('outer').filter((g) => season !== 'warm' || g.category === 'suit'))
-  const tops = choices('top')
+  const tops = choices('top', 'base') // one or the other: layering them is his own touch
   const shoeChoices = choices('shoes')
   const found: Candidate[] = []
 
@@ -99,7 +99,7 @@ function candidates(garments: Garment[], occasion: Occasion, season: Season, see
           for (const shoes of shoeChoices) {
             const list = [outer, mid, top, bottom, shoes].filter((g) => g !== null)
             const score = scoreOutfit(
-              { outer: outer ?? undefined, mid: mid ?? undefined, top: top ?? undefined, bottom: bottom ?? undefined, shoes },
+              { outer: outer ?? undefined, mid: mid ?? undefined, ...(top && { [topSlot(top)]: top }), bottom: bottom ?? undefined, shoes },
               occasion,
               season
             )
@@ -108,7 +108,7 @@ function candidates(garments: Garment[], occasion: Occasion, season: Season, see
             found.push({
               total: score.total,
               formality: list.reduce((sum, g) => sum + g.formality, 0) / list.length,
-              pieces: { ...NO_PIECES, outer: id(outer), mid: id(mid), top: id(top), bottom: id(bottom), shoes: id(shoes) },
+              pieces: { ...NO_PIECES, outer: id(outer), mid: id(mid), ...(top && { [topSlot(top)]: top.id }), bottom: id(bottom), shoes: id(shoes) },
             })
           }
         }
@@ -117,6 +117,8 @@ function candidates(garments: Garment[], occasion: Occasion, season: Season, see
   }
   return found
 }
+
+const topSlot = (g: Garment) => (g.category === 'shirt' ? 'top' : 'base')
 
 // A belt, and a tie with a suit in the evening, when they cost no points.
 function accessories(pieces: Pieces, garments: Garment[], occasion: Occasion, season: Season, total: number): Partial<Pieces> {

@@ -18,11 +18,12 @@ export function FlatLay({ worn, onSwipe }: { worn: Wearing; onSwipe?: (slot: Slo
     <div
       style={{ display: 'flex', flexDirection: 'column', gap: '2%', width: '100%', height: '100%', padding: '3%', background: C.picture, borderRadius: 6 }}
     >
-      {has('outer', 'mid', 'top') && (
+      {has('outer', 'mid', 'top', 'base') && (
         <div style={{ ...row, flex: '11 1 0' }}>
           {piece('outer')}
           {piece('mid')}
           {piece('top')}
+          {piece('base')}
         </div>
       )}
       {has('bottom', 'shoes', 'belt', 'tie') && (

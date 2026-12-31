@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import { SLOT_LABEL } from '../engine/outfits'
-import type { Slot } from '../engine/outfits'
+import { NEED_LABEL } from '../engine/outfits'
+import type { Need } from '../engine/outfits'
 import { SEASONS, SEASON_LABEL, swapText } from '../engine/score'
 import type { Missing, Score, Season, Swap } from '../engine/score'
 import { Choice } from './GarmentFields'
@@ -11,7 +11,7 @@ const scoreColor = (score: Score) => (score.mistake ? C.error : C.text)
 // Always in view under the outfit. Shows what is missing until there is a score.
 export function ScoreBar({ score, missing, open, onToggle }: {
   score: Score | null
-  missing: Slot[]
+  missing: Need[]
   open: boolean
   onToggle: () => void
 }) {
@@ -19,7 +19,7 @@ export function ScoreBar({ score, missing, open, onToggle }: {
   if (!score) {
     return (
       <p role="status" style={{ ...bar, color: C.muted, fontSize: 14 }}>
-        For a score, add: {missing.map((slot) => SLOT_LABEL[slot].toLowerCase()).join(', ')}
+        For a score, add: {missing.map((need) => NEED_LABEL[need]).join(', ')}
       </p>
     )
   }

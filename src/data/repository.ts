@@ -116,7 +116,7 @@ export async function deleteGarment(id: string, userId: string): Promise<void> {
 export async function getOutfits(): Promise<Outfit[]> {
   const { data, error, status } = await supabase
     .from('outfits')
-    .select('id, name, occasion, outer_id, mid_id, top_id, bottom_id, shoes_id, belt_id, tie_id')
+    .select('id, name, occasion, outer_id, mid_id, top_id, base_id, bottom_id, shoes_id, belt_id, tie_id')
     .order('created_at', { ascending: false })
     .overrideTypes<OutfitRow[], { merge: false }>()
   if (error) throw failure(error, status)

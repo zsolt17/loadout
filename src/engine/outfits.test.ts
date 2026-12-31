@@ -23,7 +23,11 @@ describe('matches 0003_outfits.sql', () => {
     const list = sql.match(/check \(occasion in \(([^)]*)\)/)?.[1] ?? ''
     expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...OCCASIONS])
   })
-  it('slots', () => expect([...sql.matchAll(/^ {2}(\w+)_id +uuid,/gm)].map((m) => m[1])).toEqual([...SLOTS]))
+  it('slots', () => {
+    const added = readFileSync('supabase/migrations/0004_layered_tops.sql', 'utf8')
+    const columns = [...sql.matchAll(/^ {2}(\w+)_id +uuid,/gm), ...added.matchAll(/add column (\w+)_id uuid/g)]
+    expect(columns.map((m) => m[1]).sort()).toEqual([...SLOTS].sort())
+  })
 })
 
 it('gives every category exactly one slot', () => {

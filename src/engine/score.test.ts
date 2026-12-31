@@ -38,7 +38,7 @@ const reasons = (list: Garment[], occasion?: Occasion | null, season?: Season) =
 
 it('waits for a complete outfit', () => {
   expect(score([tee, jeans])).toBeNull()
-  expect(missingSlots({ top: tee })).toEqual(['bottom', 'shoes'])
+  expect(missingSlots({ base: tee })).toEqual(['bottom', 'shoes'])
   expect(missingSlots({ outer: suit, top: shirt, shoes: oxfords })).toEqual([])
 })
 
@@ -60,6 +60,9 @@ describe('formality', () => {
     expect(points([tee, jeans, runners])?.[0]).toBe(2)
     expect(score([shirt, chino, runners])).toMatchObject({ mistake: true })
   })
+  it('ignores a T-shirt under a shirt', () => {
+    expect(score([suit, shirt, tee, oxfords, tie], 'evening')).toMatchObject({ total: 10, mistake: false })
+  })
   it('wants a shirt under a tie', () => expect(score([suit, tee, oxfords, tie])?.mistake).toBe(true))
 })
 
@@ -67,6 +70,12 @@ describe('colour', () => {
   it('wants contrast between top and pants, unless a jacket gives it', () => {
     expect(points([blackTee, blackJeans, boots])?.[1]).toBe(2)
     expect(points([blackTee, blackJeans, boots, olive])?.[1]).toBe(3)
+  })
+  it('counts a different T-shirt under an open shirt as contrast', () => {
+    const blackShirt = make('black shirt', 'shirt', 'black', 4)
+    expect(points([blackShirt, blackJeans, boots])?.[1]).toBe(2)
+    expect(points([blackShirt, tee, blackJeans, boots])?.[1]).toBe(3)
+    expect(points([blackShirt, blackTee, blackJeans, boots])?.[1]).toBe(2)
   })
   it('spots shades that almost match', () => {
     expect(reasons([blackTee, chino, boots])).toContain('Almost the same shade: black tee and navy chino')

@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-31: Layered tops, scores on saved outfits
+- A T-shirt and a shirt can be worn together. They are separate slots now.
+- A T-shirt under a shirt does not count for formality, but can give contrast.
+- Saved outfits show their score for the current season.
+- `0004_layered_tops.sql`: `outfits.base_id`, with existing T-shirts moved there.
+
 ## 2026-12-31: Phase 6a, suggestions
 - Three complete outfits for an occasion and the weather, with scores, and three more on request.
 - Only available pieces, and only outfits that score 7 or more without a clear mistake.

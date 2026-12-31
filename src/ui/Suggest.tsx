@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { garmentTitle } from '../engine/garments'
-import { NO_PIECES, OCCASIONS, OCCASION_LABEL, SLOTS, SLOT_LABEL, outfitKey, wearing } from '../engine/outfits'
+import { NO_PIECES, OCCASIONS, OCCASION_LABEL, SLOTS, NEED_LABEL, outfitKey, wearing } from '../engine/outfits'
 import type { Occasion, Outfit } from '../engine/outfits'
 import { SEASONS, SEASON_LABEL, seasonOf } from '../engine/score'
 import { GOOD_SCORE, suggestOutfits, unavailable } from '../engine/suggest'
@@ -87,7 +87,7 @@ export function Suggest({ garments, onRetryGarments, unsaved, onDirtyChange, onS
         }}
       />
       {missing.length > 0 ? (
-        <Placeholder>Nothing available for: {missing.map((slot) => SLOT_LABEL[slot].toLowerCase()).join(', ')}</Placeholder>
+        <Placeholder>Nothing available for: {missing.map((need) => NEED_LABEL[need]).join(', ')}</Placeholder>
       ) : occasion === null ? (
         <Placeholder>Choose an occasion to get three outfits</Placeholder>
       ) : shown.length === 0 ? (

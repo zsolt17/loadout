@@ -95,6 +95,7 @@ export interface OutfitRow {
   outer_id: string | null
   mid_id: string | null
   top_id: string | null
+  base_id: string | null
   bottom_id: string | null
   shoes_id: string | null
   belt_id: string | null
@@ -110,6 +111,7 @@ export function rowToOutfit(row: OutfitRow): Outfit {
       outer: row.outer_id,
       mid: row.mid_id,
       top: row.top_id,
+      base: row.base_id,
       bottom: row.bottom_id,
       shoes: row.shoes_id,
       belt: row.belt_id,
@@ -126,6 +128,7 @@ export function outfitToRow({ id, name, occasion, pieces }: Outfit): OutfitRow {
     outer_id: pieces.outer,
     mid_id: pieces.mid,
     top_id: pieces.top,
+    base_id: pieces.base,
     bottom_id: pieces.bottom,
     shoes_id: pieces.shoes,
     belt_id: pieces.belt,

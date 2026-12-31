@@ -4,6 +4,7 @@ import { describeLoadError } from '../engine/load-error'
 import type { LoadError } from '../engine/load-error'
 import { OCCASION_LABEL, outfitNotes, outfitTitle, wearing } from '../engine/outfits'
 import type { Outfit } from '../engine/outfits'
+import { scoreOutfit, seasonOf } from '../engine/score'
 import { FlatLay } from './FlatLay'
 import { OutfitBuilder } from './OutfitBuilder'
 import type { GarmentsState } from './Wardrobe'
@@ -74,6 +75,7 @@ export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: P
       <ul style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 14 }}>
         {state.outfits.map((outfit) => {
           const worn = wearing(outfit.pieces, garments.garments)
+          const score = scoreOutfit(worn, outfit.occasion, seasonOf(new Date()))
           return (
             <li key={outfit.id} style={{ minWidth: 0 }}>
               <button
@@ -83,7 +85,12 @@ export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: P
                 <div style={{ aspectRatio: '4 / 5' }}>
                   <FlatLay worn={worn} />
                 </div>
-                <div style={{ marginTop: 6, fontSize: 15, overflowWrap: 'anywhere' }}>{outfitTitle(outfit)}</div>
+                <div style={{ marginTop: 6, fontSize: 15, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{outfitTitle(outfit)}</span>
+                  {score && (
+                    <span style={{ flexShrink: 0, fontWeight: 600, color: score.mistake ? C.error : C.text }}>{score.total} / 10</span>
+                  )}
+                </div>
                 {outfit.name && outfit.occasion && (
                   <div style={{ fontSize: 13, color: C.muted }}>{OCCASION_LABEL[outfit.occasion]}</div>
                 )}
