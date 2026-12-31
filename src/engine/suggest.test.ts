@@ -4,7 +4,7 @@ import { GOOD_SCORE, suggestOutfits, unavailable } from './suggest'
 import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
-  id: name, name, category, colorMain, formality, status: 'active', subcategory: null, colorSecondary: null, pattern: 'solid',
+  id: name, name, category, colorMain, formality, subcategory: null, colorSecondary: null, pattern: 'solid',
   warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, createdAt: '', updatedAt: '', ...more,
 })
 const wardrobe = [
@@ -64,13 +64,10 @@ it('stays the same within a day and changes over a week', () => {
   expect(new Set(['1', '2', '3', '4', '5', '6', '7'].map(on)).size).toBeGreaterThan(3)
 })
 
-it('leaves out the wash, the wishlist and what breaks the dress code', () => {
-  const some = wardrobe.map((g) =>
-    g.id === 'black boots' ? { ...g, status: 'wash' as const } : g.id === 'blue jeans' ? { ...g, status: 'wishlist' as const } : g
-  )
-  const ids = used(suggestOutfits(some, 'office', 'cold', 'day', 50))
+it('leaves out what breaks the dress code', () => {
+  const ids = used(suggestOutfits(wardrobe, 'office', 'cold', 'day', 50))
   expect(ids.has('brown boots')).toBe(true)
-  for (const id of ['black boots', 'blue jeans', 'runners']) expect(ids.has(id)).toBe(false)
+  expect(ids.has('runners')).toBe(false)
 })
 
 it('dresses for the weather', () => {

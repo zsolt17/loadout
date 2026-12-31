@@ -96,7 +96,7 @@ export function BottomNav({ view, setView }: { view: View; setView: (v: View) =>
         bottom: 0,
         zIndex: 10,
         display: 'flex',
-        background: C.surface,
+        background: C.bg,
         borderTop: `1px solid ${C.border}`,
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
@@ -115,14 +115,16 @@ export function BottomNav({ view, setView }: { view: View; setView: (v: View) =>
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 3,
+              gap: 2,
               height: 60,
               fontSize: 12,
               fontWeight: 500,
               color: active ? C.olive : C.muted,
             }}
           >
-            <Icon name={key} />
+            <span style={{ display: 'grid', padding: '3px 18px', borderRadius: 12, background: active ? C.soft : 'transparent' }}>
+              <Icon name={key} />
+            </span>
             {label}
           </button>
         )

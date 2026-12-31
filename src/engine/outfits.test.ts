@@ -1,20 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { CATEGORIES } from './garments'
-import { NO_PIECES, OCCASIONS, SLOTS, SLOT_CATEGORIES, choicesFor, neighbour, outfitNotes, outfitTitle, putOn, wearing, wearsSuit } from './outfits'
-import type { Category, Garment, Status } from './types'
+import { NO_PIECES, OCCASIONS, SLOTS, SLOT_CATEGORIES, choicesFor, neighbour, outfitTitle, putOn, wearing, wearsSuit } from './outfits'
+import type { Category, Garment } from './types'
 
-const garment = (id: string, category: Category, status: Status = 'active'): Garment => ({
-  id, category, status, name: id, subcategory: null, colorMain: 'black', colorSecondary: null, pattern: 'solid',
+const garment = (id: string, category: Category): Garment => ({
+  id, category, name: id, subcategory: null, colorMain: 'black', colorSecondary: null, pattern: 'solid',
   formality: 3, warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, createdAt: '', updatedAt: '',
 })
 const jacket = garment('jacket', 'jacket')
 const suit = garment('suit', 'suit')
 const jeans = garment('jeans', 'pants')
 const chino = garment('chino', 'pants')
-const washed = garment('washed', 'pants', 'wash')
-const cargo = garment('cargo', 'pants', 'wishlist')
-const old = garment('old', 'pants', 'retired')
-const all = [jacket, suit, jeans, chino, washed, cargo, old]
+const cargo = garment('cargo', 'sweatpants')
+const all = [jacket, suit, jeans, chino, cargo]
 const ids = (list: Garment[]) => list.map((g) => g.id)
 
 describe('matches 0003_outfits.sql', () => {
@@ -34,13 +32,7 @@ it('gives every category exactly one slot', () => {
   expect(Object.values(SLOT_CATEGORIES).flat().sort()).toEqual([...CATEGORIES].sort())
 })
 
-describe('choicesFor', () => {
-  it('offers available pieces only', () => expect(ids(choicesFor('bottom', all, false, null))).toEqual(['jeans', 'chino']))
-  it('adds the wishlist on request', () => expect(ids(choicesFor('bottom', all, true, null))).toEqual(['jeans', 'chino', 'cargo']))
-  it('keeps the current piece whatever its status', () => {
-    expect(ids(choicesFor('bottom', all, false, 'washed'))).toEqual(['jeans', 'chino', 'washed'])
-  })
-})
+it('offers everything that fits a slot', () => expect(ids(choicesFor('bottom', all))).toEqual(['jeans', 'chino', 'cargo']))
 
 it('a suit replaces the pants, a jacket does not', () => {
   const pieces = putOn(NO_PIECES, 'bottom', jeans)
@@ -67,11 +59,6 @@ describe('neighbour', () => {
 
 it('leaves the slot of a deleted garment empty', () => {
   expect(wearing({ ...NO_PIECES, bottom: 'gone', outer: 'jacket' }, all)).toEqual({ outer: jacket })
-})
-
-it('says why an outfit cannot be worn', () => {
-  expect(outfitNotes({ outer: jacket, bottom: washed })).toEqual(['In the wash: washed'])
-  expect(outfitNotes({ outer: jacket, bottom: jeans })).toEqual([])
 })
 
 it('titles an outfit by name, then occasion', () => {

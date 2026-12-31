@@ -16,13 +16,11 @@ import { C, SWATCH, btnSecondary, inp, lbl } from './theme'
 
 export type SetField = <K extends keyof GarmentDraft>(key: K, value: GarmentDraft[K]) => void
 
-// Everything that describes a garment, for adding and editing. The status is left
-// to the screen, which can place its own control as children.
-export function GarmentFields({ draft, set, expanded, children }: {
+// Everything that describes a garment, for adding and editing.
+export function GarmentFields({ draft, set, expanded }: {
   draft: GarmentDraft
   set: SetField
   expanded?: boolean
-  children?: ReactNode
 }) {
   return (
     <>
@@ -31,7 +29,6 @@ export function GarmentFields({ draft, set, expanded, children }: {
       <Choice label="Pattern" values={PATTERNS} labels={PATTERN_LABEL} value={draft.pattern} onChange={(v) => set('pattern', v)} />
       <Choice label="Formality" values={FORMALITIES} labels={FORMALITY_LABEL} value={draft.formality} onChange={(v) => set('formality', v)} />
       <Choice label="Season" values={WARMTHS} labels={WARMTH_LABEL} value={draft.warmth} onChange={(v) => set('warmth', v)} />
-      {children}
       <Text label="Name" value={draft.name} onChange={(v) => set('name', v)} />
       <details open={expanded}>
         <summary style={{ color: C.muted, minHeight: 44, lineHeight: '44px', cursor: 'pointer' }}>More details (optional)</summary>

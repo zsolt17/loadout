@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { deleteGarment, setStatus, updateGarment } from '../data/repository'
+import { deleteGarment, updateGarment } from '../data/repository'
 import { draftFromGarment, editedGarment } from '../engine/draft'
-import { STATUSES, STATUS_LABEL, garmentTitle } from '../engine/garments'
+import { garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
-import type { Garment, Status } from '../engine/types'
-import { Choice, ErrorText, GarmentFields } from './GarmentFields'
+import type { Garment } from '../engine/types'
+import { ErrorText, GarmentFields } from './GarmentFields'
 import type { SetField } from './GarmentFields'
-import { C, btnPrimary, btnSecondary } from './theme'
+import { C, btnPrimary, btnSecondary, cutoutStyle } from './theme'
 
 interface Props {
   garment: Garment
@@ -18,10 +18,9 @@ interface Props {
   onClose: () => void
 }
 
-// The status saves at once; the other fields wait for "Save changes".
 export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDeleted, onClose }: Props) {
   const [draft, setDraft] = useState(() => draftFromGarment(garment))
-  const [busy, setBusy] = useState<'status' | 'save' | 'delete' | null>(null)
+  const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [error, setError] = useState('')
   const edited = editedGarment(draft, garment)
   const dirty = edited !== null
@@ -33,7 +32,7 @@ export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDel
 
   const set: SetField = (key, value) => setDraft((d) => ({ ...d, [key]: value }))
 
-  async function run(kind: 'status' | 'save' | 'delete', failed: string, work: () => Promise<void>) {
+  async function run(kind: 'save' | 'delete', failed: string, work: () => Promise<void>) {
     setBusy(kind)
     setError('')
     try {
@@ -43,14 +42,6 @@ export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDel
     } finally {
       setBusy(null)
     }
-  }
-
-  const onStatus = (status: Status) => {
-    if (status === garment.status) return
-    void run('status', 'Status not saved.', async () => {
-      await setStatus([garment.id], status)
-      onChanged({ status })
-    })
   }
 
   function onSubmit(e: FormEvent) {
@@ -78,11 +69,10 @@ export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDel
       {/* One switch for every control while a change is being saved. */}
       <fieldset disabled={busy !== null} style={{ border: 'none', minWidth: 0, display: 'grid', gap: 20 }}>
         {garment.pictureUrl && (
-          <div style={{ background: C.picture, borderRadius: 6, padding: 12, display: 'grid', justifyItems: 'center' }}>
-            <img src={garment.pictureUrl} alt={garmentTitle(garment)} style={{ maxWidth: '100%', maxHeight: '42dvh', objectFit: 'contain' }} />
+          <div style={{ background: C.picture, borderRadius: 12, padding: 12 }}>
+            <img src={garment.pictureUrl} alt={garmentTitle(garment)} style={{ ...cutoutStyle, height: '42dvh' }} />
           </div>
         )}
-        <Choice label="Status (saved at once)" values={STATUSES} labels={STATUS_LABEL} value={garment.status} onChange={onStatus} />
         <GarmentFields draft={draft} set={set} expanded />
         <div style={{ display: 'grid', gap: 12 }}>
           {error && <ErrorText>{error}</ErrorText>}

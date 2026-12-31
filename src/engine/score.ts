@@ -212,13 +212,13 @@ export interface Swap {
 // Smaller changes first, so equal scores keep most of the outfit.
 const SWAP_ORDER: readonly Slot[] = ['belt', 'shoes', 'tie', 'mid', 'top', 'base', 'outer', 'bottom']
 
-// The single change that raises the score most, from pieces that are available.
+// The single change that raises the score most. It picks from the wardrobe, unless given other options.
 export function bestSwap(
   pieces: Pieces,
   garments: Garment[],
   occasion: Occasion | null,
   season: Season,
-  withWishlist = false
+  options: readonly Garment[] = garments
 ): Swap | null {
   const worn = wearing(pieces, garments)
   const now = scoreOutfit(worn, occasion, season)
@@ -234,8 +234,7 @@ export function bestSwap(
     for (const slot of SWAP_ORDER) {
       if (slot === 'bottom' && wearsSuit(worn)) continue
       const from = worn[slot] ?? null
-      const options: (Garment | null)[] = [...choicesFor(slot, garments, withWishlist, null), null]
-      for (const to of options) {
+      for (const to of [...choicesFor(slot, options), null]) {
         if (to?.id === from?.id || !wanted(from, to)) continue
         const total = scoreOutfit(wearing(putOn(pieces, slot, to), garments), occasion, season)?.total ?? 0
         if (total > (best?.total ?? now.total)) best = { slot, from, to, total }
@@ -260,7 +259,6 @@ const staple = (name: string, category: Garment['category'], colorMain: Color, f
   brand: null,
   size: null,
   notes: null,
-  status: 'active',
   pictureUrl: null,
   createdAt: '',
   updatedAt: '',
@@ -283,22 +281,14 @@ export const STAPLES: readonly Garment[] = [
 export interface Missing {
   name: string
   total: number
-  inWash: boolean // owned but in the wash, so nothing to buy
 }
 
-// What would help an outfit that is really off when no available piece does:
-// first something in the wash, then something to buy.
+// What to buy for an outfit that is really off, when nothing he owns helps.
 export function missingPiece(pieces: Pieces, garments: Garment[], occasion: Occasion | null, season: Season): Missing | null {
   const now = scoreOutfit(wearing(pieces, garments), occasion, season)
   if (!now || now.total > 7 || bestSwap(pieces, garments, occasion, season)) return null
-  const own = garments.filter((g) => SLOTS.some((slot) => pieces[slot] === g.id)).map((g) => ({ ...g, status: 'retired' as const }))
-  const washed = garments.filter((g) => g.status === 'wash').map((g) => ({ ...g, status: 'active' as const }))
-  for (const [others, inWash] of [[washed, true], [STAPLES, false]] as const) {
-    const ownIds = own.map((g) => g.id)
-    const swap = bestSwap(pieces, [...own, ...others.filter((g) => !ownIds.includes(g.id))], occasion, season)
-    if (swap?.to) return { name: garmentTitle(swap.to), total: swap.total, inWash }
-  }
-  return null
+  const swap = bestSwap(pieces, [...garments, ...STAPLES], occasion, season, STAPLES)
+  return swap?.to ? { name: garmentTitle(swap.to), total: swap.total } : null
 }
 
 export function swapText({ slot, from, to }: Swap): string {

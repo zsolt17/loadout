@@ -11,7 +11,6 @@ import {
   SLOT_LABEL,
   choicesFor,
   neighbour,
-  outfitNotes,
   outfitTitle,
   putOn,
   wearing,
@@ -24,7 +23,7 @@ import type { Garment } from '../engine/types'
 import { FlatLay } from './FlatLay'
 import { Choice, ErrorText, Text } from './GarmentFields'
 import { ScoreBar, ScorePanel } from './ScorePanel'
-import { C, btnPrimary, btnSecondary, lbl } from './theme'
+import { C, btnPrimary, btnSecondary, cutoutStyle, lbl } from './theme'
 
 interface Props {
   garments: Garment[]
@@ -41,7 +40,6 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
   // A fixed id, so a retried save cannot store the outfit twice.
   const [start] = useState<Outfit>(() => saved ?? suggested ?? { id: crypto.randomUUID(), name: null, occasion: null, pieces: NO_PIECES })
   const [outfit, setOutfit] = useState(start)
-  const [withWishlist, setWithWishlist] = useState(false)
   const [season, setSeason] = useState(() => startSeason ?? seasonOf(new Date()))
   const [showScore, setShowScore] = useState(false)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
@@ -55,11 +53,10 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
 
   const worn = wearing(outfit.pieces, garments)
   const empty = Object.keys(worn).length === 0
-  const notes = outfitNotes(worn)
   const score = scoreOutfit(worn, outfit.occasion, season)
 
   const wear = (slot: Slot, garment: Garment | null) => setOutfit((o) => ({ ...o, pieces: putOn(o.pieces, slot, garment) }))
-  const choices = (slot: Slot) => choicesFor(slot, garments, withWishlist, outfit.pieces[slot])
+  const choices = (slot: Slot) => choicesFor(slot, garments)
 
   function onSwipe(slot: Slot, step: 1 | -1) {
     const next = neighbour(choices(slot), outfit.pieces[slot], step)
@@ -106,13 +103,13 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
         <div style={{ position: 'sticky', top: 'calc(53px + env(safe-area-inset-top))', zIndex: 5, background: C.bg, paddingBottom: 8 }}>
           <div style={{ height: '42dvh' }}>
             {empty ? (
-              <div style={{ height: '100%', display: 'grid', placeContent: 'center', background: C.surface, borderRadius: 6, color: C.muted }}>
+              <div style={{ height: '100%', display: 'grid', placeContent: 'center', background: C.surface, borderRadius: 12, color: C.muted }}>
                 Choose your first piece below
               </div>
             ) : showScore && score ? (
               <ScorePanel
                 score={score}
-                swap={bestSwap(outfit.pieces, garments, outfit.occasion, season, withWishlist)}
+                swap={bestSwap(outfit.pieces, garments, outfit.occasion, season)}
                 missing={missingPiece(outfit.pieces, garments, outfit.occasion, season)}
                 season={season}
                 onSeason={setSeason}
@@ -128,11 +125,6 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
           {!empty && (
             <ScoreBar score={score} missing={missingSlots(worn)} open={showScore} onToggle={() => setShowScore((s) => !s)} />
           )}
-          {notes.map((note) => (
-            <p key={note} style={{ color: C.muted, fontSize: 14, marginTop: 6 }}>
-              {note}
-            </p>
-          ))}
         </div>
 
         {SLOTS.map((slot) => (
@@ -144,17 +136,6 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
             onChoose={(g) => wear(slot, g)}
           />
         ))}
-        {garments.some((g) => g.status === 'wishlist') && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
-            <input
-              type="checkbox"
-              checked={withWishlist}
-              onChange={(e) => setWithWishlist(e.target.checked)}
-              style={{ width: 22, height: 22, accentColor: C.olive }}
-            />
-            Include wishlist pieces
-          </label>
-        )}
 
         <Choice
           label="Occasion (optional)"
@@ -192,7 +173,7 @@ function SlotPicker({ slot, choices, current, onChoose }: {
     <div role="group" aria-label={SLOT_LABEL[slot]} style={{ minWidth: 0 }}>
       <div style={lbl}>{SLOT_LABEL[slot]}</div>
       {choices === null || choices.length === 0 ? (
-        <p style={{ color: C.muted, fontSize: 14 }}>{choices === null ? 'Part of the suit' : 'Nothing available'}</p>
+        <p style={{ color: C.muted, fontSize: 14 }}>{choices === null ? 'Part of the suit' : 'Nothing here yet'}</p>
       ) : (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: 3, margin: -3 }}>
           {choices.map((g) => {
@@ -210,7 +191,7 @@ function SlotPicker({ slot, choices, current, onChoose }: {
                   padding: 5,
                   background: C.picture,
                   border: `3px solid ${selected ? C.olive : 'transparent'}`,
-                  borderRadius: 6,
+                  borderRadius: 12,
                   color: C.text,
                   fontSize: 11,
                   overflow: 'hidden',
@@ -218,7 +199,7 @@ function SlotPicker({ slot, choices, current, onChoose }: {
                 }}
               >
                 {g.pictureUrl ? (
-                  <img src={g.pictureUrl} alt="" loading="lazy" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
+                  <img src={g.pictureUrl} alt="" loading="lazy" style={cutoutStyle} />
                 ) : (
                   garmentTitle(g)
                 )}

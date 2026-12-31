@@ -6,7 +6,7 @@ import { SLOT_CATEGORIES, SLOTS } from './outfits'
 import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
-  id: name, name, category, colorMain, formality, status: 'active', subcategory: null, colorSecondary: null, pattern: 'solid',
+  id: name, name, category, colorMain, formality, subcategory: null, colorSecondary: null, pattern: 'solid',
   warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, createdAt: '', updatedAt: '', ...more,
 })
 const suit = make('suit', 'suit', 'charcoal', 5)
@@ -141,14 +141,6 @@ describe('suggestions', () => {
     expect(swap).toMatchObject({ slot: 'shoes', to: { id: 'oxfords' }, total: 10 })
     expect(swapText(swap!)).toBe('Swap sneakers for oxfords')
   })
-  it('never suggests a piece in the wash, and wishlist ones only on request', () => {
-    const pieces = dress(suit, shirt, sneakers)
-    const washed = [suit, shirt, sneakers, { ...oxfords, status: 'wash' as const }]
-    const wished = [suit, shirt, sneakers, { ...oxfords, status: 'wishlist' as const }]
-    expect(bestSwap(pieces, washed, 'evening', 'mild')).toBeNull()
-    expect(bestSwap(pieces, wished, 'evening', 'mild')).toBeNull()
-    expect(bestSwap(pieces, wished, 'evening', 'mild', true)?.to?.id).toBe('oxfords')
-  })
   it('adds a layer in the cold and leaves one out in summer', () => {
     const all = [tee, pullover, chino, boots]
     expect(swapText(bestSwap(dress(tee, chino, boots), all, 'office', 'cold')!)).toBe('Add grey pullover')
@@ -159,12 +151,8 @@ describe('suggestions', () => {
   })
   it('names a missing piece only when nothing owned helps', () => {
     const pieces = dress(suit, shirt, sneakers)
-    expect(missingPiece(pieces, [suit, shirt, sneakers], 'evening', 'mild')).toEqual({ name: 'black Oxford shoes', total: 10, inWash: false })
+    expect(missingPiece(pieces, [suit, shirt, sneakers], 'evening', 'mild')).toEqual({ name: 'black Oxford shoes', total: 10 })
     expect(missingPiece(pieces, [suit, shirt, sneakers, oxfords], 'evening', 'mild')).toBeNull()
-  })
-  it('points to the wash before the shops', () => {
-    const all = [suit, shirt, sneakers, { ...oxfords, status: 'wash' as const }]
-    expect(missingPiece(dress(suit, shirt, sneakers), all, 'evening', 'mild')).toEqual({ name: 'oxfords', total: 10, inWash: true })
   })
   it('keeps staples apart from real garments', () => expect(STAPLES.every((g) => g.id.startsWith('staple '))).toBe(true))
 })

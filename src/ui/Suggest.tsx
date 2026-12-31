@@ -87,11 +87,11 @@ export function Suggest({ garments, onRetryGarments, unsaved, onDirtyChange, onS
         }}
       />
       {missing.length > 0 ? (
-        <Placeholder>Nothing available for: {missing.map((need) => NEED_LABEL[need]).join(', ')}</Placeholder>
+        <Placeholder>Nothing in your wardrobe for: {missing.map((need) => NEED_LABEL[need]).join(', ')}</Placeholder>
       ) : occasion === null ? (
         <Placeholder>Choose an occasion to get three outfits</Placeholder>
       ) : shown.length === 0 ? (
-        <Placeholder>No available pieces make an outfit that scores {GOOD_SCORE} or more here</Placeholder>
+        <Placeholder>No pieces make an outfit that scores {GOOD_SCORE} or more here</Placeholder>
       ) : (
         <>
           <ul style={{ listStyle: 'none', display: 'grid', gap: 14 }}>

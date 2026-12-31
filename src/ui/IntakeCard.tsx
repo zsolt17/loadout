@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { garmentTitle } from '../engine/garments'
 import type { QueuedPhoto } from '../engine/intake'
 import type { Garment } from '../engine/types'
-import { C, btnSecondary, cardStyle } from './theme'
+import { C, btnSecondary, cardStyle, cutoutStyle } from './theme'
 import type { IntakeQueue } from './useIntake'
 
 // What is still being added, what needs a decision, and what just came in.
@@ -51,8 +51,8 @@ export function IntakeCard({ queue, added, onOpen, onDismiss }: {
                 onClick={() => onOpen(g.id)}
                 style={{ flex: '0 0 76px', minWidth: 0, background: 'transparent', border: 'none', color: C.text, cursor: 'pointer' }}
               >
-                <span style={{ display: 'block', height: 76, padding: 6, background: C.picture, borderRadius: 6 }}>
-                  {g.pictureUrl && <img src={g.pictureUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
+                <span style={{ display: 'block', height: 76, padding: 6, background: C.picture, borderRadius: 12 }}>
+                  {g.pictureUrl && <img src={g.pictureUrl} alt="" style={cutoutStyle} />}
                 </span>
                 <span style={{ display: 'block', marginTop: 4, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {garmentTitle(g)}
@@ -76,7 +76,7 @@ function Stuck({ item, queue }: { item: QueuedPhoto; queue: IntakeQueue }) {
 
   return (
     <div role="alert" style={{ display: 'grid', gridTemplateColumns: '48px 1fr', gap: 12 }}>
-      {url && <img src={url} alt="Photo that was not added" style={{ width: 48, height: 60, objectFit: 'cover', borderRadius: 6 }} />}
+      {url && <img src={url} alt="Photo that was not added" style={{ width: 48, height: 60, objectFit: 'cover', borderRadius: 12 }} />}
       <div style={{ minWidth: 0, gridColumn: 2 }}>
         <p style={{ color: C.error, fontSize: 14, marginBottom: 6, overflowWrap: 'anywhere' }}>Not added. {item.problem}</p>
         <div style={{ display: 'flex', gap: 8 }}>

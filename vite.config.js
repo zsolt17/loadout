@@ -27,8 +27,8 @@ export default defineConfig(({ command, isPreview }) => ({
         name: 'Loadout',
         short_name: 'Loadout',
         description: 'A personal digital wardrobe.',
-        theme_color: '#121311',
-        background_color: '#121311',
+        theme_color: '#FCFDF8',
+        background_color: '#FCFDF8',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

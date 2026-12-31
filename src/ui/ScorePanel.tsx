@@ -48,7 +48,7 @@ export function ScorePanel({ score, swap, missing, season, onSeason, onSwap }: {
   onSwap: (swap: Swap) => void
 }) {
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: C.surface, borderRadius: 6, padding: 12, display: 'grid', gap: 10, alignContent: 'start' }}>
+    <div style={{ height: '100%', overflowY: 'auto', background: C.surface, borderRadius: 12, padding: 12, display: 'grid', gap: 10, alignContent: 'start' }}>
       {swap && (
         <button type="button" onClick={() => onSwap(swap)} style={{ ...btnPrimary, padding: '8px 12px', fontSize: 15 }}>
           {swapText(swap)}: {swap.total} / 10
@@ -56,7 +56,7 @@ export function ScorePanel({ score, swap, missing, season, onSeason, onSwap }: {
       )}
       {!swap && missing && (
         <p style={{ fontSize: 14 }}>
-          Nothing available fixes this. {missing.inWash ? 'In the wash' : 'Missing'}: {missing.name} ({missing.total} / 10)
+          Nothing in your wardrobe fixes this. Missing: {missing.name} ({missing.total} / 10)
         </p>
       )}
       {score.parts.map((part) => (

@@ -4,10 +4,9 @@ import { describePhoto, removeBackground, saveGarment } from '../data/repository
 import { EMPTY_DRAFT, applyDetails, keepOnlyTouched, missingFields, toNewGarment } from '../engine/draft'
 import { garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
-import type { QueuedPhoto } from '../engine/intake'
 import type { Garment, GarmentDraft } from '../engine/types'
 import { AddMany } from './AddMany'
-import { Choice, ErrorText, GarmentFields } from './GarmentFields'
+import { ErrorText, GarmentFields } from './GarmentFields'
 import { preparePhoto, trimCutout } from './photo'
 import { C, btnPrimary, btnSecondary, cardStyle } from './theme'
 
@@ -30,7 +29,7 @@ interface Props {
 }
 
 export function AddGarment({ onAddMany, onQueued, ...props }: Props & {
-  onAddMany: (photos: Blob[], status: QueuedPhoto['status']) => Promise<void>
+  onAddMany: (photos: Blob[]) => Promise<void>
   onQueued: () => void
 }) {
   const [checkOne, setCheckOne] = useState(false)
@@ -199,15 +198,7 @@ function GarmentForm({ userId, onDirtyChange, onSaved, onClose }: Props) {
         <PhotoButton label="Retake" camera onPhoto={onPhoto} disabled={saving} />
       </div>
 
-      <GarmentFields draft={draft} set={set}>
-        <Choice
-          label="Do you own it?"
-          values={['active', 'wishlist'] as const}
-          labels={{ active: 'Yes', wishlist: 'No, wishlist' }}
-          value={draft.status === 'wishlist' ? 'wishlist' : 'active'}
-          onChange={(v) => set('status', v)}
-        />
-      </GarmentFields>
+      <GarmentFields draft={draft} set={set} />
 
       <div style={{ display: 'grid', gap: 12 }}>
         {error && <ErrorText>{error}</ErrorText>}

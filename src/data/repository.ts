@@ -6,7 +6,7 @@ import { editToRow, garmentToRow, outfitToRow, rowToDetails, rowToGarment, rowTo
 import type { GarmentRow, OutfitRow, TagsRow } from './mappers'
 import { monthStartISO, sumCosts } from '../engine/ai-spend'
 import type { Outfit } from '../engine/outfits'
-import type { Garment, GarmentDetails, NewGarment, Status } from '../engine/types'
+import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
 
 const BUCKET = 'garments'
 
@@ -14,7 +14,7 @@ const BUCKET = 'garments'
 export const PICTURE_LINK_SECONDS = 60 * 60
 
 const GARMENT_COLUMNS =
-  'id, name, category, subcategory, color_main, color_secondary, pattern, formality, warmth, material, brand, size, status, notes, photo_path, cutout_path, created_at, updated_at'
+  'id, name, category, subcategory, color_main, color_secondary, pattern, formality, warmth, material, brand, size, notes, photo_path, cutout_path, created_at, updated_at'
 
 // Keeps the HTTP status with the message; describeLoadError() needs it.
 const failure = (error: { message: string }, status: number) => Object.assign(new Error(error.message), { status })
@@ -93,13 +93,6 @@ export async function updateGarment(id: string, garment: NewGarment): Promise<vo
   const { data, error, status } = await supabase.from('garments').update(editToRow(garment)).eq('id', id).select('id')
   if (error) throw failure(error, status)
   assertChanged(data, 1)
-}
-
-export async function setStatus(ids: string[], next: Status): Promise<void> {
-  assertWritable()
-  const { data, error, status } = await supabase.from('garments').update({ status: next }).in('id', ids).select('id')
-  if (error) throw failure(error, status)
-  assertChanged(data, ids.length)
 }
 
 // Pictures first: if a step fails, the garment is still listed and can be deleted

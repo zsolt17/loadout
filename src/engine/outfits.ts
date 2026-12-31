@@ -1,4 +1,3 @@
-import { garmentTitle } from './garments'
 import type { Category, Garment } from './types'
 
 export const SLOTS = ['outer', 'mid', 'top', 'base', 'bottom', 'shoes', 'belt', 'tie'] as const
@@ -62,15 +61,9 @@ export function wearing(pieces: Pieces, garments: Garment[]): Wearing {
 // A suit brings its own pants.
 export const wearsSuit = (worn: Wearing) => worn.outer?.category === 'suit'
 
-// What can go in a slot: available pieces, wishlist ones on request, and always
-// the piece already there, so opening a saved outfit never drops anything.
-export function choicesFor(slot: Slot, garments: Garment[], withWishlist: boolean, current: string | null): Garment[] {
-  return garments.filter(
-    (g) =>
-      SLOT_CATEGORIES[slot].includes(g.category) &&
-      (g.status === 'active' || (withWishlist && g.status === 'wishlist') || g.id === current)
-  )
-}
+// What can go in a slot.
+export const choicesFor = (slot: Slot, garments: readonly Garment[]): Garment[] =>
+  garments.filter((g) => SLOT_CATEGORIES[slot].includes(g.category))
 
 export function putOn(pieces: Pieces, slot: Slot, garment: Garment | null): Pieces {
   const next = { ...pieces, [slot]: garment?.id ?? null }
@@ -87,15 +80,4 @@ export function neighbour(choices: Garment[], current: string | null, step: 1 | 
 
 export function outfitTitle(outfit: Pick<Outfit, 'name' | 'occasion'>): string {
   return outfit.name?.trim() || (outfit.occasion ? `${OCCASION_LABEL[outfit.occasion]} outfit` : 'Outfit')
-}
-
-// Why an outfit can't be worn right now, one line per reason.
-export function outfitNotes(worn: Wearing): string[] {
-  const titles = (status: Garment['status']) =>
-    SLOTS.flatMap((slot) => (worn[slot]?.status === status ? [garmentTitle(worn[slot])] : [])).join(', ')
-  return [
-    ['In the wash', titles('wash')],
-    ['Wishlist', titles('wishlist')],
-    ['Retired', titles('retired')],
-  ].flatMap(([label, names]) => (names ? [`${label}: ${names}`] : []))
 }

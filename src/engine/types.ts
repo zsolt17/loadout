@@ -1,7 +1,6 @@
-import type { CATEGORIES, COLORS, FORMALITIES, PATTERNS, STATUSES, WARMTHS } from './garments'
+import type { CATEGORIES, COLORS, FORMALITIES, PATTERNS, WARMTHS } from './garments'
 
 export type Category = (typeof CATEGORIES)[number]
-export type Status = (typeof STATUSES)[number]
 export type Color = (typeof COLORS)[number]
 export type Pattern = (typeof PATTERNS)[number]
 export type Formality = (typeof FORMALITIES)[number]
@@ -24,7 +23,6 @@ export interface GarmentDetails {
 }
 
 export interface NewGarment extends GarmentDetails {
-  status: Status
   notes: string | null
 }
 
@@ -50,5 +48,4 @@ export interface GarmentDraft {
   brand: string
   size: string
   notes: string
-  status: Status
 }

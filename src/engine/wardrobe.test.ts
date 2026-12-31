@@ -1,6 +1,6 @@
 import { draftFromGarment, editedGarment } from './draft'
 import type { Garment } from './types'
-import { NO_FILTERS, colorsIn, filterGarments, groupByCategory } from './wardrobe'
+import { NO_FILTERS, categoriesIn, colorsIn, filterGarments } from './wardrobe'
 
 const garment = (id: string, over: Partial<Garment> = {}): Garment => ({
   id,
@@ -15,7 +15,6 @@ const garment = (id: string, over: Partial<Garment> = {}): Garment => ({
   material: null,
   brand: null,
   size: null,
-  status: 'active',
   notes: null,
   pictureUrl: null,
   createdAt: '',
@@ -24,47 +23,43 @@ const garment = (id: string, over: Partial<Garment> = {}): Garment => ({
 })
 
 const all = [
-  garment('shoes', { category: 'shoes', colorMain: 'white', formality: 3 }),
-  garment('tee'),
-  garment('washed', { status: 'wash', colorMain: 'navy', colorSecondary: 'white' }),
-  garment('cargo', { category: 'pants', status: 'wishlist', colorMain: 'olive' }),
-  garment('old', { status: 'retired', formality: 1 }),
-]
+  garment('white sneakers', { category: 'shoes', colorMain: 'white' }),
+  garment('Olive cargo', { category: 'pants', colorMain: 'olive' }),
+  garment('black tee', { formality: 1 }),
+  garment('Navy tee', { colorMain: 'navy', colorSecondary: 'white' }),
+].map((g) => ({ ...g, name: g.id }))
 const ids = (list: Garment[]) => list.map((g) => g.id)
 
 describe('filterGarments', () => {
-  it('shows what is owned by default, the wash included', () => {
-    expect(ids(filterGarments(all, NO_FILTERS))).toEqual(['shoes', 'tee', 'washed'])
+  it('sorts by title, whatever the capitals, and uses the type when unnamed', () => {
+    const unnamed = garment('x', { category: 'shirt' })
+    expect(ids(filterGarments([...all, unnamed], NO_FILTERS))).toEqual(['black tee', 'Navy tee', 'Olive cargo', 'x', 'white sneakers'])
   })
-  it.each([
-    ['wash', ['washed']],
-    ['wishlist', ['cargo']],
-    ['retired', ['old']],
-  ] as const)('shelf %s', (shelf, expected) => expect(ids(filterGarments(all, { ...NO_FILTERS, shelf }))).toEqual(expected))
-  it('matches either colour, and combines filters', () => {
-    expect(ids(filterGarments(all, { ...NO_FILTERS, color: 'white' }))).toEqual(['shoes', 'washed'])
-    expect(ids(filterGarments(all, { ...NO_FILTERS, color: 'white', formality: 5 }))).toEqual([])
+  it('leaves the original list as it was', () => {
+    const before = ids(all)
+    filterGarments(all, NO_FILTERS)
+    expect(ids(all)).toEqual(before)
+  })
+  it('filters by type, either colour and formality, combined', () => {
+    expect(ids(filterGarments(all, { ...NO_FILTERS, category: 'tshirt' }))).toEqual(['black tee', 'Navy tee'])
+    expect(ids(filterGarments(all, { ...NO_FILTERS, color: 'white' }))).toEqual(['Navy tee', 'white sneakers'])
+    expect(ids(filterGarments(all, { category: 'tshirt', color: 'white', formality: 1 }))).toEqual([])
   })
 })
 
-it('groups in the fixed category order and leaves out empty groups', () => {
-  expect(groupByCategory(all).map((g) => [g.category, ids(g.garments)])).toEqual([
-    ['tshirt', ['tee', 'washed', 'old']],
-    ['pants', ['cargo']],
-    ['shoes', ['shoes']],
-  ])
+it('offers only types and colours that occur', () => {
+  expect(categoriesIn(all)).toEqual(['tshirt', 'pants', 'shoes'])
+  expect(colorsIn(all)).toEqual(['black', 'white', 'navy', 'olive'])
 })
-
-it('offers only colours that occur', () => expect(colorsIn(all)).toEqual(['black', 'white', 'navy', 'olive']))
 
 describe('editedGarment', () => {
-  const saved = garment('g', { name: 'Tee', size: 'M', status: 'wash' })
+  const saved = garment('g', { name: 'Tee', size: 'M' })
   it('is null when nothing really changed', () => {
     expect(editedGarment(draftFromGarment(saved), saved)).toBeNull()
     expect(editedGarment({ ...draftFromGarment(saved), size: ' M ' }, saved)).toBeNull()
   })
-  it('returns the change and keeps the current status', () => {
-    const edited = editedGarment({ ...draftFromGarment(saved), size: '', colorMain: 'navy', status: 'active' }, saved)
-    expect(edited).toMatchObject({ name: 'Tee', size: null, colorMain: 'navy', status: 'wash' })
+  it('returns the change', () => {
+    const edited = editedGarment({ ...draftFromGarment(saved), size: '', colorMain: 'navy' }, saved)
+    expect(edited).toMatchObject({ name: 'Tee', size: null, colorMain: 'navy' })
   })
 })

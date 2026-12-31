@@ -134,8 +134,8 @@ function SignedIn({ user }: { user: SessionUser }) {
   })
   const adding = intake.items.some((i) => i.problem === null)
 
-  const onChanged = (ids: string[], change: Partial<Garment>) =>
-    changeList((list) => list.map((g) => (ids.includes(g.id) ? { ...g, ...change } : g)))
+  const onChanged = (id: string, change: Partial<Garment>) =>
+    changeList((list) => list.map((g) => (g.id === id ? { ...g, ...change } : g)))
 
   const list = garments.status === 'ready' ? garments.garments : []
   const open = list.find((g) => g.id === openId)
@@ -158,7 +158,6 @@ function SignedIn({ user }: { user: SessionUser }) {
             onRetry={() => loadGarments()}
             onAdd={() => setView('add')}
             onOpen={onOpen}
-            onChanged={onChanged}
             intake={
               <IntakeCard
                 queue={intake}
@@ -176,7 +175,7 @@ function SignedIn({ user }: { user: SessionUser }) {
               garment={open}
               userId={user.id}
               onDirtyChange={setUnsaved}
-              onChanged={(change) => onChanged([open.id], change)}
+              onChanged={(change) => onChanged(open.id, change)}
               onDeleted={() => {
                 changeList((list) => list.filter((g) => g.id !== open.id))
                 setUnsaved(false)

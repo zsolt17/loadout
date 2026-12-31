@@ -2,22 +2,32 @@ import type { CSSProperties } from 'react'
 import type { Color } from '../engine/types'
 
 export const C = {
-  bg: '#121311',
-  surface: '#1C1E1A',
-  border: '#2E312A',
-  text: '#E6E7E2',
-  muted: '#9A9D94',
-  olive: '#8A9A5B',
-  onOlive: '#121311',
-  error: '#D9705F',
-  // Behind garment pictures: black and white pieces must both stand out.
-  picture: '#5A5D55',
+  bg: '#FCFDF8',
+  surface: '#FFFFFF',
+  border: '#DCDFD3',
+  text: '#161814',
+  muted: '#666A5F',
+  olive: '#3F5735',
+  onOlive: '#FFFFFF',
+  soft: '#E6EBDC', // behind the open tab
+  error: '#B3392A',
+  picture: '#EFF0E9', // behind garment pictures
+}
+
+// Every garment picture. The shadow gives white pieces an edge on the light background.
+export const cutoutStyle: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  height: '100%',
+  minHeight: 0,
+  objectFit: 'contain',
+  filter: 'drop-shadow(0 1px 2px rgba(22, 24, 20, 0.28))',
 }
 
 export const cardStyle: CSSProperties = {
   background: C.surface,
   border: `1px solid ${C.border}`,
-  borderRadius: 6,
+  borderRadius: 12,
   padding: 16,
 }
 
@@ -25,7 +35,7 @@ export const btnPrimary: CSSProperties = {
   background: C.olive,
   color: C.onOlive,
   border: 'none',
-  borderRadius: 6,
+  borderRadius: 12,
   minHeight: 44,
   padding: '0 20px',
   fontSize: 16,
@@ -45,7 +55,7 @@ export const inp: CSSProperties = {
   background: C.bg,
   color: C.text,
   border: `1px solid ${C.border}`,
-  borderRadius: 6,
+  borderRadius: 12,
   minHeight: 44,
   padding: '0 12px',
   fontSize: 16,

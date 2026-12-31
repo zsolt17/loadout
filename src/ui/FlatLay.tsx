@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import type { CSSProperties, TouchEvent } from 'react'
 import { garmentTitle } from '../engine/garments'
 import type { Slot, Wearing } from '../engine/outfits'
-import { C } from './theme'
+import { C, cutoutStyle } from './theme'
 
 const SWIPE_PX = 40
 
@@ -16,7 +16,7 @@ export function FlatLay({ worn, onSwipe }: { worn: Wearing; onSwipe?: (slot: Slo
   const piece = (slot: Slot, grow = 1) => <Piece key={slot} slot={slot} worn={worn} grow={grow} onSwipe={onSwipe} />
   return (
     <div
-      style={{ display: 'flex', flexDirection: 'column', gap: '2%', width: '100%', height: '100%', padding: '3%', background: C.picture, borderRadius: 6 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: '2%', width: '100%', height: '100%', padding: '3%', background: C.picture, borderRadius: 12 }}
     >
       {has('outer', 'mid', 'top', 'base') && (
         <div style={{ ...row, flex: '11 1 0' }}>
@@ -79,7 +79,7 @@ function Piece({ slot, worn, grow, onSwipe }: {
           src={garment.pictureUrl}
           alt={garmentTitle(garment)}
           draggable={false}
-          style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' }}
+          style={cutoutStyle}
         />
       ) : (
         garmentTitle(garment)

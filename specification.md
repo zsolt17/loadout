@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-31: Light wardrobe
+- Light look for the whole app, with larger picture cards and name, colour and brand below.
+- All garments in one list, A to Z. A row of types at the top filters it. Colour and formality are behind the filter button.
+- Removed: in the wash, wishlist, retired and "Laundry done". Outfits and suggestions use the whole wardrobe.
+- No database change. `garments.status` stays, unused.
+
 ## 2026-12-31: Many garments at once
 - A round button on the wardrobe adds garments, always in view.
 - Photograph garments one after another in the app, or choose many photos, then tap Done.

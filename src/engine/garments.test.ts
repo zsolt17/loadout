@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { VALUES } from '../../supabase/functions/garment-intake/tags.ts'
-import { CATEGORIES, COLORS, FORMALITIES, PATTERNS, STATUSES, WARMTHS, garmentTitle } from './garments'
+import { CATEGORIES, COLORS, FORMALITIES, PATTERNS, WARMTHS, garmentTitle } from './garments'
 
 const sql = ['0001_init', '0002_add_garments'].map((f) => readFileSync(`supabase/migrations/${f}.sql`, 'utf8')).join('\n')
 
@@ -12,7 +12,6 @@ function checkValues(column: string): string[] {
 describe('value lists match the database constraints', () => {
   it.each([
     ['category', CATEGORIES],
-    ['status', STATUSES],
     ['color_main', COLORS],
     ['color_secondary', COLORS],
     ['pattern', PATTERNS],

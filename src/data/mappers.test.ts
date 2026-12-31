@@ -14,7 +14,6 @@ const garment: NewGarment = {
   material: 'leather',
   brand: null,
   size: '43',
-  status: 'wishlist',
   notes: 'resole',
 }
 const paths = { photo: 'u/g1/photo.jpg', cutout: null }
@@ -26,7 +25,6 @@ it('writes a garment as a row', () => {
     color_secondary: 'brown',
     photo_path: 'u/g1/photo.jpg',
     cutout_path: null,
-    status: 'wishlist',
   })
 })
 

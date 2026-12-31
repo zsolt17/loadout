@@ -34,7 +34,8 @@ write to a missing row into a silent no-op.
 ## UI
 - Colours come from `C` in `theme.ts`. No gradients or decoration.
 - `GarmentFields` is the one form for describing a garment, used for adding and editing.
-- Garment pictures sit on `C.picture`, a grey on which black and white pieces both stand out.
+- Garment pictures sit on `C.picture` with `cutoutStyle`, whose soft shadow gives white pieces an edge.
+- The strip behind the iPhone's status bar stays dark (`global.css`), because iOS writes on it in white.
 - Inputs are at least 16px, or iOS zooms in on focus. Tap targets are at least 44px.
 - `TopBar` and `Page` own the safe-area padding; screens do not add their own.
 

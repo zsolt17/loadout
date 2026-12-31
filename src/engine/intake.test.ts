@@ -44,17 +44,17 @@ const settle = () => new Promise((r) => setTimeout(r, 40))
 it('saves every photo by itself, two at a time, and empties the queue', async () => {
   const t = setup()
   await t.intake.start()
-  await t.intake.add([photo(), photo(), photo(), photo(), photo()], 'u', 'wishlist')
+  await t.intake.add([photo(), photo(), photo(), photo(), photo()], 'u')
   expect(t.disk.size).toBe(5)
   await settle()
   expect(t.saved).toHaveLength(5)
-  expect(t.saved[0]).toMatchObject({ name: 'Navy chino', status: 'wishlist' })
+  expect(t.saved[0]).toMatchObject({ name: 'Navy chino' })
   expect(t.calls.most).toBe(2)
   expect([t.disk.size, t.items().length]).toEqual([0, 0])
 })
 
 it('continues after a restart without paying again for what is known', async () => {
-  const left: QueuedPhoto = { id: 'a', userId: 'u', addedAt: 1, status: 'active', photo: photo(), cutout: photo(), details: null, problem: null }
+  const left: QueuedPhoto = { id: 'a', userId: 'u', addedAt: 1, photo: photo(), cutout: photo(), details: null, problem: null }
   const t = setup({}, [left])
   await t.intake.start()
   await settle()
@@ -66,7 +66,7 @@ it('keeps a failed photo with its reason, and carries on with the others', async
   let refuse = true
   const t = setup({ describe: async () => { if (refuse) { refuse = false; throw new Error('No credit') } return details } })
   await t.intake.start()
-  await t.intake.add([photo(), photo()], 'u', 'active')
+  await t.intake.add([photo(), photo()], 'u')
   await settle()
   expect(t.saved).toHaveLength(1)
   expect(t.items()).toMatchObject([{ problem: 'No credit' }])
@@ -82,13 +82,13 @@ it('retries a lost connection by itself, but not forever', async () => {
   let failures = 2
   const flaky = setup({ describe: async () => { if (failures-- > 0) throw temporary; return details } })
   await flaky.intake.start()
-  await flaky.intake.add([photo()], 'u', 'active')
+  await flaky.intake.add([photo()], 'u')
   await settle()
   expect([flaky.saved.length, flaky.calls.pause, flaky.calls.cutOut]).toEqual([1, 2, 1])
 
   const down = setup({ describe: async () => { throw temporary } })
   await down.intake.start()
-  await down.intake.add([photo()], 'u', 'active')
+  await down.intake.add([photo()], 'u')
   await settle()
   expect(down.items()).toMatchObject([{ problem: 'gone' }])
 })
@@ -97,7 +97,7 @@ it('waits while offline and goes on when told', async () => {
   let online = false
   const t = setup({ online: () => online })
   await t.intake.start()
-  await t.intake.add([photo()], 'u', 'active')
+  await t.intake.add([photo()], 'u')
   await settle()
   expect([t.calls.describe, t.items().length]).toEqual([0, 1])
   online = true
@@ -110,7 +110,7 @@ it('never saves twice when only the answer to the save was lost', async () => {
   const ids: string[] = []
   const t = setup({ save: async (item, g) => { ids.push(item.id); if (ids.length === 1) throw temporary; return { ...g, id: item.id } as Garment } })
   await t.intake.start()
-  await t.intake.add([photo()], 'u', 'active')
+  await t.intake.add([photo()], 'u')
   await settle()
   expect(ids).toHaveLength(2)
   expect(ids[0]).toBe(ids[1])
@@ -122,12 +122,12 @@ it('takes all photos or none when the phone cannot store them', async () => {
   const store = t.steps.store
   t.steps.store = async (i) => { if (room-- <= 0) throw new Error('full'); return store(i) }
   await t.intake.start()
-  await expect(t.intake.add([photo(), photo()], 'u', 'active')).rejects.toThrow('full')
+  await expect(t.intake.add([photo(), photo()], 'u')).rejects.toThrow('full')
   expect([t.disk.size, t.items().length]).toEqual([0, 0])
 })
 
 it('does nothing once stopped, and removes on request', async () => {
-  const left: QueuedPhoto = { id: 'a', userId: 'u', addedAt: 1, status: 'active', photo: photo(), cutout: null, details: null, problem: 'x' }
+  const left: QueuedPhoto = { id: 'a', userId: 'u', addedAt: 1, photo: photo(), cutout: null, details: null, problem: 'x' }
   const t = setup({}, [left])
   t.intake.stop()
   await t.intake.start()

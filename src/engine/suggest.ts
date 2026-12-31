@@ -26,8 +26,8 @@ interface Candidate extends Suggestion {
 
 // What every outfit needs and no available piece can fill.
 export function unavailable(garments: Garment[]): Need[] {
-  const has = (slot: Slot) => choicesFor(slot, garments, false, null).length > 0
-  const suit = choicesFor('outer', garments, false, null).some((g) => g.category === 'suit')
+  const has = (slot: Slot) => choicesFor(slot, garments).length > 0
+  const suit = choicesFor('outer', garments).some((g) => g.category === 'suit')
   return [
     ...(has('top') || has('base') || has('mid') ? [] : ['top' as const]),
     ...(has('bottom') || suit ? [] : ['bottom' as const]),
@@ -77,7 +77,7 @@ function candidates(garments: Garment[], occasion: Occasion, season: Season, see
   const [min, max] = ACCEPTS[occasion]
   // Pieces outside the dress code only when a slot has nothing else.
   const choices = (...slots: Slot[]) => {
-    const available = slots.flatMap((slot) => choicesFor(slot, garments, false, null))
+    const available = slots.flatMap((slot) => choicesFor(slot, garments))
     const fitting = available.filter((g) => g.formality >= min && g.formality <= max)
     const list = fitting.length > 0 ? fitting : available
     if (list.length <= MAX_PER_SLOT) return list
@@ -124,7 +124,7 @@ const topSlot = (g: Garment) => (g.category === 'shirt' ? 'top' : 'base')
 function accessories(pieces: Pieces, garments: Garment[], occasion: Occasion, season: Season, total: number): Partial<Pieces> {
   const worn = wearing(pieces, garments)
   const fits = (slot: Slot) =>
-    choicesFor(slot, garments, false, null).find(
+    choicesFor(slot, garments).find(
       (g) => (scoreOutfit({ ...worn, [slot]: g }, occasion, season)?.total ?? 0) >= total
     )?.id ?? null
   return {

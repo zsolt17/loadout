@@ -5,7 +5,7 @@ What changed and when: `specification.md`.
 
 ## What it is
 A personal digital wardrobe for one user, installed on an iPhone as a PWA. It has
-sign-in, three tabs, and a wardrobe filled by photographing garments, with filters, editing and laundry,
+sign-in, three tabs, and a wardrobe filled by photographing garments, with filters and editing,
 and an outfit builder.
 
 ## Parts
@@ -22,7 +22,8 @@ and an outfit builder.
 | `src/ui/` | React screens. `App.tsx` holds session and wardrobe state. |
 
 ## Data
-- `garments`: owner, details, status, picture paths and timestamps. A trigger keeps `updated_at` current.
+- `garments`: owner, details, picture paths and timestamps. The `status` column is no longer used
+  and keeps its default. A trigger keeps `updated_at` current.
 - `outfits`: name, occasion and one garment per slot. Deleting a garment empties its slot.
 - `ai_usage`: one row per paid AI call with its cost. Append-only.
 - Storage bucket `garments`, private: `<user id>/<garment id>/photo.jpg` and `cutout.png`. The app shows
@@ -57,11 +58,10 @@ touching anything the user already changed.
 - **A suit is one garment.** It sits in the jacket slot and covers the pants slot.
 - **The score is plain code.** `engine/score.ts` gives formality 4, colour 3, occasion 2 and season 1, so the
   same outfit always scores the same. A clear mistake caps it at 5. Nothing about it is stored.
-- **Suggestions use no AI.** `engine/suggest.ts` scores every combination of available pieces, then picks
+- **Suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks
   good ones that repeat few garments. The date is the seed: the same all day, different tomorrow.
 - **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
   again. The other way round, private photos could stay behind unseen.
-- **The status saves at once, other edits wait for Save.** Sending something to the wash should take one tap.
 - **The list refreshes quietly.** Picture links expire, so an app left open reloads the list in the
   background, without closing a garment that is being edited.
 - **Updates wait for a tap.** A new version installs in the background, then the app offers to reload. It

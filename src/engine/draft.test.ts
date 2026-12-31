@@ -17,7 +17,7 @@ const details: GarmentDetails = {
 
 it('fills an untouched form from the AI and leaves its own fields alone', () => {
   const draft = applyDetails({ ...EMPTY_DRAFT, notes: 'mine' }, details, new Set())
-  expect(draft).toMatchObject({ name: 'Navy chino', colorMain: 'navy', material: '', notes: 'mine', status: 'active' })
+  expect(draft).toMatchObject({ name: 'Navy chino', colorMain: 'navy', material: '', notes: 'mine' })
   expect(missingFields(draft)).toEqual([])
 })
 
@@ -39,5 +39,5 @@ it('names what is missing and refuses to save until it is chosen', () => {
 
 it('saves blank text as null', () => {
   const draft = { ...applyDetails(EMPTY_DRAFT, details, new Set()), brand: '  ', size: ' M ' }
-  expect(toNewGarment(draft)).toMatchObject({ brand: null, size: 'M', formality: 4, status: 'active' })
+  expect(toNewGarment(draft)).toMatchObject({ brand: null, size: 'M', formality: 4 })
 })

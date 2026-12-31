@@ -1,9 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import type { QueuedPhoto } from '../engine/intake'
 import { describeLoadError } from '../engine/load-error'
 import { Camera } from './Camera'
-import { Choice, ErrorText } from './GarmentFields'
+import { ErrorText } from './GarmentFields'
 import { preparePhoto } from './photo'
 import { C, btnPrimary, btnSecondary, cardStyle } from './theme'
 
@@ -13,7 +12,7 @@ const USD_PER_GARMENT = 0.03
 
 interface Props {
   onDirtyChange: (dirty: boolean) => void
-  onAdd: (photos: Blob[], status: QueuedPhoto['status']) => Promise<void>
+  onAdd: (photos: Blob[]) => Promise<void>
   onQueued: () => void
   onCheckOne: () => void
   onClose: () => void
@@ -21,7 +20,6 @@ interface Props {
 
 // The usual way in: photos only. The rest happens in the queue.
 export function AddMany({ onDirtyChange, onAdd, onQueued, onCheckOne, onClose }: Props) {
-  const [status, setStatus] = useState<QueuedPhoto['status']>('active')
   const [camera, setCamera] = useState(false)
   const [reading, setReading] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,7 +32,7 @@ export function AddMany({ onDirtyChange, onAdd, onQueued, onCheckOne, onClose }:
     setBusy(true)
     setError('')
     try {
-      await onAdd(photos, status)
+      await onAdd(photos)
       onQueued()
     } catch (ex) {
       setError(`Not added. ${describeLoadError(ex, true).message}`)
@@ -87,13 +85,6 @@ export function AddMany({ onDirtyChange, onAdd, onQueued, onCheckOne, onClose }:
         Photograph one garment at a time, not worn, in daylight if you can. They are cut out, described and saved while
         you carry on. The photos go to fal.ai and Anthropic.
       </p>
-      <Choice
-        label="Do you own them?"
-        values={['active', 'wishlist'] as const}
-        labels={{ active: 'Yes', wishlist: 'No, wishlist' }}
-        value={status}
-        onChange={setStatus}
-      />
       <button disabled={working} style={btnPrimary} onClick={() => setCamera(true)}>
         Take photos
       </button>

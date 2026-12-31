@@ -13,7 +13,6 @@ export const EMPTY_DRAFT: GarmentDraft = {
   brand: '',
   size: '',
   notes: '',
-  status: 'active',
 }
 
 type Touched = ReadonlySet<keyof GarmentDraft>
@@ -65,7 +64,6 @@ export function toNewGarment(draft: GarmentDraft): NewGarment | null {
     formality,
     warmth,
     colorSecondary: draft.colorSecondary,
-    status: draft.status,
     name: textOrNull(draft.name),
     subcategory: textOrNull(draft.subcategory),
     material: textOrNull(draft.material),
@@ -83,7 +81,6 @@ export function draftFromGarment(g: Garment): GarmentDraft {
     pattern: g.pattern,
     formality: g.formality,
     warmth: g.warmth,
-    status: g.status,
     name: g.name ?? '',
     subcategory: g.subcategory ?? '',
     material: g.material ?? '',
@@ -93,10 +90,9 @@ export function draftFromGarment(g: Garment): GarmentDraft {
   }
 }
 
-// The garment as edited, or null when nothing changed. The status is not part of
-// the form there: it is saved on its own, so the garment's current one is kept.
+// The garment as edited, or null when nothing changed.
 export function editedGarment(draft: GarmentDraft, saved: Garment): NewGarment | null {
-  const edited = toNewGarment({ ...draft, status: saved.status })
+  const edited = toNewGarment(draft)
   const before = toNewGarment(draftFromGarment(saved))
   return JSON.stringify(edited) === JSON.stringify(before) ? null : edited
 }

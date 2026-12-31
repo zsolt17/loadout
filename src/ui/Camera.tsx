@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { describeLoadError } from '../engine/load-error'
 import { photoFromVideo, preparePhoto } from './photo'
-import { C, btnPrimary, btnSecondary } from './theme'
+import { btnPrimary, btnSecondary } from './theme'
+
+// The camera stays black in the light app, so photos can be judged.
+const ON_BLACK = { text: '#FFFFFF', muted: '#B5B8AE', error: '#FF9484' }
+const button = { ...btnSecondary, color: ON_BLACK.text, border: '1px solid #6B6F64' }
 
 interface Props {
   busy: boolean
@@ -99,12 +103,12 @@ export function Camera({ busy, error, onShots, onDone, onCancel }: Props) {
         <video ref={video} muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', visibility: live === 'on' ? 'visible' : 'hidden' }} />
         {live === 'starting' && <span className="spin" role="status" aria-label="Starting the camera" />}
         {live === 'off' && (
-          <p style={{ padding: 24, textAlign: 'center', color: C.muted }}>
+          <p style={{ padding: 24, textAlign: 'center', color: ON_BLACK.muted }}>
             The live camera is not available. The round button opens your phone's own camera, one photo at a time.
           </p>
         )}
       </div>
-      <p role="status" style={{ minHeight: 44, padding: '10px 16px', textAlign: 'center', fontSize: 14, color: message ? C.error : C.text }}>
+      <p role="status" style={{ minHeight: 44, padding: '10px 16px', textAlign: 'center', fontSize: 14, color: message ? ON_BLACK.error : ON_BLACK.text }}>
         {message || (shots.length === 0 ? 'One garment per photo' : `${shots.length} ${shots.length === 1 ? 'garment' : 'garments'}`)}
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 12, padding: '0 16px 16px' }}>
@@ -115,7 +119,7 @@ export function Camera({ busy, error, onShots, onDone, onCancel }: Props) {
               <button
                 type="button"
                 disabled={busy}
-                style={{ ...btnSecondary, padding: '0 10px', fontSize: 14 }}
+                style={{ ...button, padding: '0 10px', fontSize: 14 }}
                 onClick={() => {
                   URL.revokeObjectURL(last.url)
                   setShots((list) => list.slice(0, -1))
@@ -125,7 +129,7 @@ export function Camera({ busy, error, onShots, onDone, onCancel }: Props) {
               </button>
             </>
           ) : (
-            <button type="button" style={btnSecondary} onClick={onCancel}>
+            <button type="button" style={button} onClick={onCancel}>
               Cancel
             </button>
           )}

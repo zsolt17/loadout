@@ -7,7 +7,6 @@ export interface QueuedPhoto {
   id: string // becomes the garment's id, so a repeated save cannot duplicate it
   userId: string
   addedAt: number
-  status: 'active' | 'wishlist'
   photo: Blob
   cutout: Blob | null
   details: GarmentDetails | null
@@ -60,10 +59,10 @@ export class Intake {
   }
 
   // Resolves once the photos are safely stored, before any of them is processed.
-  async add(photos: Blob[], userId: string, status: QueuedPhoto['status']) {
+  async add(photos: Blob[], userId: string) {
     const now = Date.now()
     const added = photos.map((photo, i) => ({
-      id: crypto.randomUUID(), userId, addedAt: now + i, status, photo, cutout: null, details: null, problem: null,
+      id: crypto.randomUUID(), userId, addedAt: now + i, photo, cutout: null, details: null, problem: null,
     }))
     try {
       for (const item of added) await this.steps.store(item)
@@ -136,7 +135,7 @@ export class Intake {
     const refused = answers.find((a) => a.status === 'rejected')
     if (refused) throw refused.reason
     const item = this.get(id)
-    const garment = item.details && toNewGarment(applyDetails({ ...EMPTY_DRAFT, status: item.status }, item.details, new Set()))
+    const garment = item.details && toNewGarment(applyDetails(EMPTY_DRAFT, item.details, new Set()))
     if (!garment) throw new Error('The photo could not be described.')
     return this.steps.save(item, garment)
   }

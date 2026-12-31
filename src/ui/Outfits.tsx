@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getOutfits } from '../data/repository'
 import { describeLoadError } from '../engine/load-error'
 import type { LoadError } from '../engine/load-error'
-import { OCCASION_LABEL, outfitNotes, outfitTitle, wearing } from '../engine/outfits'
+import { OCCASION_LABEL, outfitTitle, wearing } from '../engine/outfits'
 import type { Outfit } from '../engine/outfits'
 import { scoreOutfit, seasonOf } from '../engine/score'
 import { FlatLay } from './FlatLay'
@@ -94,11 +94,6 @@ export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: P
                 {outfit.name && outfit.occasion && (
                   <div style={{ fontSize: 13, color: C.muted }}>{OCCASION_LABEL[outfit.occasion]}</div>
                 )}
-                {outfitNotes(worn).map((note) => (
-                  <div key={note} style={{ fontSize: 13, color: C.muted }}>
-                    {note}
-                  </div>
-                ))}
               </button>
             </li>
           )

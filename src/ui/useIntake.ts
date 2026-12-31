@@ -9,7 +9,7 @@ import { trimCutout } from './photo'
 
 export interface IntakeQueue {
   items: QueuedPhoto[]
-  add: (photos: Blob[], status: QueuedPhoto['status']) => Promise<void>
+  add: (photos: Blob[]) => Promise<void>
   retry: (ids: string[]) => void
   remove: (id: string) => void
 }
@@ -67,7 +67,7 @@ export function useIntake(userId: string, onSaved: (garment: Garment) => void): 
 
   return {
     items,
-    add: async (photos, status) => intake.current?.add(photos, userId, status),
+    add: async (photos) => intake.current?.add(photos, userId),
     retry: (ids) => void intake.current?.retry(ids),
     remove: (id) => void intake.current?.remove(id),
   }
