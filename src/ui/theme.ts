@@ -10,6 +10,8 @@ export const C = {
   olive: '#8A9A5B',
   onOlive: '#121311',
   error: '#D9705F',
+  // Behind garment pictures: black and white pieces must both stand out.
+  picture: '#5A5D55',
 }
 
 export const cardStyle: CSSProperties = {

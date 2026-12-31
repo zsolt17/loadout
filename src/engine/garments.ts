@@ -1,4 +1,4 @@
-import type { Category, Color, Formality, Garment, Pattern, Warmth } from './types'
+import type { Category, Color, Formality, Garment, Pattern, Status, Warmth } from './types'
 
 // These lists mirror the CHECK constraints in supabase/migrations and the edge
 // function's tags.ts (both tested).
@@ -56,6 +56,27 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   shoes: 'Shoes',
   belt: 'Belt',
   tie: 'Tie',
+}
+
+export const CATEGORY_GROUP: Record<Category, string> = {
+  tshirt: 'T-shirts',
+  shirt: 'Shirts',
+  pullover: 'Pullovers',
+  hoodie: 'Hoodies',
+  jacket: 'Jackets',
+  pants: 'Pants',
+  sweatpants: 'Sweatpants',
+  suit: 'Suits',
+  shoes: 'Shoes',
+  belt: 'Belts',
+  tie: 'Ties',
+}
+
+export const STATUS_LABEL: Record<Status, string> = {
+  active: 'Available',
+  wash: 'In the wash',
+  wishlist: 'Wishlist',
+  retired: 'Retired',
 }
 
 export const COLOR_LABEL: Record<Color, string> = {

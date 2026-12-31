@@ -5,7 +5,7 @@ What changed and when: `specification.md`.
 
 ## What it is
 A personal digital wardrobe for one user, installed on an iPhone as a PWA. It has
-sign-in, three tabs, and a wardrobe filled by photographing garments.
+sign-in, three tabs, and a wardrobe filled by photographing garments, with filters, editing and laundry.
 
 ## Parts
 - **Frontend:** Vite, React 18, strict TypeScript. Static files on GitHub Pages under `/loadout/`.
@@ -44,6 +44,11 @@ sign-in, three tabs, and a wardrobe filled by photographing garments.
 - **Image work happens on the phone.** Edge Functions have 2 seconds of CPU and no image library.
 - **Saves can be retried.** The garment id is made on the phone and the row is upserted, so a save whose
   answer got lost is not stored twice.
+- **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
+  again. The other way round, private photos could stay behind unseen.
+- **The status saves at once, other edits wait for Save.** Sending something to the wash should take one tap.
+- **The list refreshes quietly.** Picture links expire, so an app left open reloads the list in the
+  background, without closing a garment that is being edited.
 - **Updates wait for a tap.** A new version installs in the background, then the app offers to reload. It
   never reloads by itself, because that could lose a garment being added.
 - **Online only.** The service worker caches the app shell, never data. There is no write queue.

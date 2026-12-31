@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getSessionUser, onAuthChange } from '../data/supabase'
 import type { SessionUser } from '../data/supabase'
 import { PICTURE_LINK_SECONDS, getGarments } from '../data/repository'
 import { describeLoadError } from '../engine/load-error'
 import type { LoadError } from '../engine/load-error'
 import type { Garment } from '../engine/types'
+import { NO_FILTERS } from '../engine/wardrobe'
 import { AddGarment } from './AddGarment'
 import { Auth } from './Auth'
+import { GarmentDetail } from './GarmentDetail'
 import { Outfits } from './Outfits'
 import { Settings } from './Settings'
 import { Suggest } from './Suggest'
 import { Wardrobe } from './Wardrobe'
 import type { GarmentsState } from './Wardrobe'
-import { DevBanner, ErrorNotice, Loading, Page, UpdateNotice } from './components'
+import { DevBanner, ErrorNotice, Loading, Page, Placeholder, UpdateNotice } from './components'
 import { BottomNav, TopBar } from './nav'
 import type { View } from './nav'
 
@@ -62,16 +64,26 @@ function SignedIn({ user }: { user: SessionUser }) {
   const latestLoad = useRef(0)
   const loadedAt = useRef(0)
   const [unsaved, setUnsaved] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  // Kept here so the wardrobe looks the same after visiting a garment.
+  const [filters, setFilters] = useState(NO_FILTERS)
+  const wardrobeScroll = useRef(0)
 
   function setView(next: View) {
-    if (unsaved && next !== 'add' && !window.confirm('Discard this garment?')) return
+    if (next === view) return
+    if (unsaved && !window.confirm(view === 'add' ? 'Discard this garment?' : 'Discard your changes?')) return
+    wardrobeScroll.current = view === 'wardrobe' && next === 'garment' ? window.scrollY : view === 'garment' ? wardrobeScroll.current : 0
     setViewNow(next)
-    window.scrollTo(0, 0)
   }
 
-  const loadGarments = useCallback(async () => {
+  useLayoutEffect(() => {
+    window.scrollTo(0, view === 'wardrobe' ? wardrobeScroll.current : 0)
+  }, [view])
+
+  // A quiet load keeps showing the current list, also when it fails.
+  const loadGarments = useCallback(async (quiet = false) => {
     const load = ++latestLoad.current
-    setGarments({ status: 'loading' })
+    if (!quiet) setGarments({ status: 'loading' })
     let next: GarmentsState
     try {
       next = { status: 'ready', garments: await getGarments() }
@@ -80,6 +92,7 @@ function SignedIn({ user }: { user: SessionUser }) {
     }
     if (load !== latestLoad.current) return
     if (next.status === 'ready') loadedAt.current = Date.now()
+    else if (quiet) return
     setGarments(next)
   }, [])
 
@@ -91,25 +104,67 @@ function SignedIn({ user }: { user: SessionUser }) {
   useEffect(() => {
     const refresh = () => {
       const age = Date.now() - loadedAt.current
-      if (!document.hidden && loadedAt.current > 0 && age > PICTURE_LINK_SECONDS * 1000 * 0.8) void loadGarments()
+      if (!document.hidden && loadedAt.current > 0 && age > PICTURE_LINK_SECONDS * 1000 * 0.8) void loadGarments(true)
     }
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [loadGarments])
 
+  // Applies a saved change to the list without loading it again.
+  function changeList(change: (list: Garment[]) => Garment[]) {
+    if (garments.status !== 'ready') return void loadGarments()
+    latestLoad.current++ // a load still under way would bring back the old list
+    setGarments((g) => (g.status === 'ready' ? { status: 'ready', garments: change(g.garments) } : g))
+  }
+
   const onSaved = (garment: Garment) => {
     setUnsaved(false)
-    setGarments((g) => (g.status === 'ready' ? { status: 'ready', garments: [garment, ...g.garments] } : g))
-    if (garments.status !== 'ready') void loadGarments()
+    changeList((list) => [garment, ...list])
   }
+
+  const onChanged = (ids: string[], change: Partial<Garment>) =>
+    changeList((list) => list.map((g) => (ids.includes(g.id) ? { ...g, ...change } : g)))
+
+  const open = garments.status === 'ready' ? garments.garments.find((g) => g.id === openId) : undefined
 
   return (
     <>
       <TopBar view={view} setView={setView} />
       <Page>
-        {/* Not while adding: updating would throw the garment away. */}
-        {view !== 'add' && <UpdateNotice />}
-        {view === 'wardrobe' && <Wardrobe state={garments} onRetry={loadGarments} onAdd={() => setView('add')} />}
+        {/* Not while adding or editing: updating would throw that away. */}
+        {view !== 'add' && view !== 'garment' && <UpdateNotice />}
+        {view === 'wardrobe' && (
+          <Wardrobe
+            state={garments}
+            filters={filters}
+            setFilters={setFilters}
+            onRetry={() => loadGarments()}
+            onAdd={() => setView('add')}
+            onOpen={(id) => {
+              setOpenId(id)
+              setView('garment')
+            }}
+            onChanged={onChanged}
+          />
+        )}
+        {view === 'garment' &&
+          (open ? (
+            <GarmentDetail
+              key={open.id}
+              garment={open}
+              userId={user.id}
+              onDirtyChange={setUnsaved}
+              onChanged={(change) => onChanged([open.id], change)}
+              onDeleted={() => {
+                changeList((list) => list.filter((g) => g.id !== open.id))
+                setUnsaved(false)
+                setViewNow('wardrobe')
+              }}
+              onClose={() => setView('wardrobe')}
+            />
+          ) : (
+            <Placeholder>This garment no longer exists.</Placeholder>
+          ))}
         {view === 'add' && (
           <AddGarment userId={user.id} onDirtyChange={setUnsaved} onSaved={onSaved} onClose={() => setView('wardrobe')} />
         )}

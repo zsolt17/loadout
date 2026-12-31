@@ -1,4 +1,4 @@
-import type { GarmentDetails, GarmentDraft, NewGarment } from './types'
+import type { Garment, GarmentDetails, GarmentDraft, NewGarment } from './types'
 
 export const EMPTY_DRAFT: GarmentDraft = {
   name: '',
@@ -73,4 +73,30 @@ export function toNewGarment(draft: GarmentDraft): NewGarment | null {
     size: textOrNull(draft.size),
     notes: textOrNull(draft.notes),
   }
+}
+
+export function draftFromGarment(g: Garment): GarmentDraft {
+  return {
+    category: g.category,
+    colorMain: g.colorMain,
+    colorSecondary: g.colorSecondary,
+    pattern: g.pattern,
+    formality: g.formality,
+    warmth: g.warmth,
+    status: g.status,
+    name: g.name ?? '',
+    subcategory: g.subcategory ?? '',
+    material: g.material ?? '',
+    brand: g.brand ?? '',
+    size: g.size ?? '',
+    notes: g.notes ?? '',
+  }
+}
+
+// The garment as edited, or null when nothing changed. The status is not part of
+// the form there: it is saved on its own, so the garment's current one is kept.
+export function editedGarment(draft: GarmentDraft, saved: Garment): NewGarment | null {
+  const edited = toNewGarment({ ...draft, status: saved.status })
+  const before = toNewGarment(draftFromGarment(saved))
+  return JSON.stringify(edited) === JSON.stringify(before) ? null : edited
 }

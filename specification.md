@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-31: Phase 3, wardrobe
+- Photo grid grouped by category, with owned, in the wash, wishlist and retired.
+- Filter by colour and formality.
+- Garment page: change the status, edit the details, delete the garment and its pictures.
+- "Laundry done" makes everything in the wash available again.
+- No database change.
+
 ## 2026-12-31: Update message and clearer AI errors
 - "New version, tap to update" appears when a new version has been installed, except while adding a garment.
 - AI errors name the cause: empty credit, refused key, service down.

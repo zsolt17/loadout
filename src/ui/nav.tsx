@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { C } from './theme'
 
 export type Tab = 'wardrobe' | 'outfits' | 'suggest'
-export type View = Tab | 'settings' | 'add'
+export type View = Tab | 'settings' | 'add' | 'garment'
 
 const ICONS: Record<Tab | 'settings', ReactNode> = {
   // clothes hanger
@@ -52,6 +52,7 @@ export const VIEW_TITLE: Record<View, string> = {
   suggest: 'Suggest',
   settings: 'Settings',
   add: 'Add garment',
+  garment: 'Garment',
 }
 
 const plainButton: CSSProperties = { background: 'transparent', border: 'none', cursor: 'pointer' }
@@ -101,7 +102,7 @@ export function BottomNav({ view, setView }: { view: View; setView: (v: View) =>
       }}
     >
       {TABS.map(({ key, label }) => {
-        const active = view === key || (key === 'wardrobe' && view === 'add')
+        const active = view === key || (key === 'wardrobe' && (view === 'add' || view === 'garment'))
         return (
           <button
             key={key}

@@ -2,10 +2,10 @@
 // and throw on error. Writes and paid calls must call assertWritable() first.
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { assertWritable, supabase } from './supabase'
-import { garmentToRow, rowToDetails, rowToGarment } from './mappers'
+import { editToRow, garmentToRow, rowToDetails, rowToGarment } from './mappers'
 import type { GarmentRow, TagsRow } from './mappers'
 import { monthStartISO, sumCosts } from '../engine/ai-spend'
-import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
+import type { Garment, GarmentDetails, NewGarment, Status } from '../engine/types'
 
 const BUCKET = 'garments'
 
@@ -37,6 +37,11 @@ export async function getGarments(): Promise<Garment[]> {
   return toGarments(data)
 }
 
+const pictureFiles = (userId: string, id: string) => ({
+  photo: `${userId}/${id}/photo.jpg`,
+  cutout: `${userId}/${id}/cutout.png`,
+})
+
 // Uploads the pictures, then saves the row. Pass the same id when retrying: the
 // row is upserted, so a save whose answer got lost is not stored twice.
 export async function saveGarment(
@@ -47,12 +52,10 @@ export async function saveGarment(
 ): Promise<Garment> {
   assertWritable()
   const files = supabase.storage.from(BUCKET)
-  const paths = {
-    photo: `${userId}/${id}/photo.jpg`,
-    cutout: pictures.cutout ? `${userId}/${id}/cutout.png` : null,
-  }
+  const own = pictureFiles(userId, id)
+  const paths = { photo: own.photo, cutout: pictures.cutout ? own.cutout : null }
   // Clears leftovers of an earlier attempt; removing nothing is not an error.
-  const folder = [`${userId}/${id}/photo.jpg`, `${userId}/${id}/cutout.png`]
+  const folder = Object.values(own)
   await files.remove(folder)
   const uploads = await Promise.all([
     files.upload(paths.photo, pictures.photo, { contentType: 'image/jpeg' }),
@@ -77,6 +80,35 @@ export async function saveGarment(
     throw failure(error, status)
   }
   return (await toGarments([data]))[0]
+}
+
+// Access rules make a write to a missing row a silent no-op, so count what changed.
+function assertChanged(rows: unknown[], expected: number) {
+  if (rows.length !== expected) throw new Error('This garment no longer exists. Reopen the app to refresh the list.')
+}
+
+export async function updateGarment(id: string, garment: NewGarment): Promise<void> {
+  assertWritable()
+  const { data, error, status } = await supabase.from('garments').update(editToRow(garment)).eq('id', id).select('id')
+  if (error) throw failure(error, status)
+  assertChanged(data, 1)
+}
+
+export async function setStatus(ids: string[], next: Status): Promise<void> {
+  assertWritable()
+  const { data, error, status } = await supabase.from('garments').update({ status: next }).in('id', ids).select('id')
+  if (error) throw failure(error, status)
+  assertChanged(data, ids.length)
+}
+
+// Pictures first: if a step fails, the garment is still listed and can be deleted
+// again. The other way round, private photos could stay behind unseen.
+export async function deleteGarment(id: string, userId: string): Promise<void> {
+  assertWritable()
+  const files = await supabase.storage.from(BUCKET).remove(Object.values(pictureFiles(userId, id)))
+  if (files.error) throw failure(files.error, (files.error as { status?: number }).status ?? 0)
+  const { error, status } = await supabase.from('garments').delete().eq('id', id)
+  if (error) throw failure(error, status)
 }
 
 // ---- AI jobs (paid) ----------------------------------------------------------

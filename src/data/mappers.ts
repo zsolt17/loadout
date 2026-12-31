@@ -17,10 +17,13 @@ export interface TagsRow {
   size: GarmentDetails['size']
 }
 
-export interface GarmentWriteRow extends TagsRow {
-  id: string
+export interface GarmentEditRow extends TagsRow {
   status: Garment['status']
   notes: string | null
+}
+
+export interface GarmentWriteRow extends GarmentEditRow {
+  id: string
   photo_path: string
   cutout_path: string | null
 }
@@ -58,13 +61,8 @@ export function rowToGarment(row: GarmentRow, pictureUrl: string | null): Garmen
   }
 }
 
-export function garmentToRow(
-  id: string,
-  g: NewGarment,
-  paths: { photo: string; cutout: string | null }
-): GarmentWriteRow {
+export function editToRow(g: NewGarment): GarmentEditRow {
   return {
-    id,
     name: g.name,
     category: g.category,
     subcategory: g.subcategory,
@@ -78,7 +76,13 @@ export function garmentToRow(
     size: g.size,
     status: g.status,
     notes: g.notes,
-    photo_path: paths.photo,
-    cutout_path: paths.cutout,
   }
+}
+
+export function garmentToRow(
+  id: string,
+  g: NewGarment,
+  paths: { photo: string; cutout: string | null }
+): GarmentWriteRow {
+  return { id, ...editToRow(g), photo_path: paths.photo, cutout_path: paths.cutout }
 }

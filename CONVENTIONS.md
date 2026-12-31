@@ -22,7 +22,8 @@ Node 22 or newer (`.nvmrc`).
 ## Writes
 The dev server uses the live database. Writes there are blocked unless `.env.local` has
 `VITE_ALLOW_DEV_WRITES=true`. **Every repository write and paid AI call
-calls `assertWritable()` first.**
+calls `assertWritable()` first.** Updates also check how many rows changed, because access rules turn a
+write to a missing row into a silent no-op.
 
 ## Shared origin
 - Prefix every localStorage key and cache name with `loadout`.
@@ -30,6 +31,8 @@ calls `assertWritable()` first.**
 
 ## UI
 - Colours come from `C` in `theme.ts`. No gradients or decoration.
+- `GarmentFields` is the one form for describing a garment, used for adding and editing.
+- Garment pictures sit on `C.picture`, a grey on which black and white pieces both stand out.
 - Inputs are at least 16px, or iOS zooms in on focus. Tap targets are at least 44px.
 - `TopBar` and `Page` own the safe-area padding; screens do not add their own.
 
