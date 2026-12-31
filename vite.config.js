@@ -2,11 +2,12 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// GitHub Pages serves this project under /loadout/; the dev server stays at '/'.
+// GitHub Pages serves this project under /loadout/, and `npm run preview` does the
+// same; the dev server stays at '/'.
 const PAGES_BASE = '/loadout/'
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? PAGES_BASE : '/',
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === 'build' || isPreview ? PAGES_BASE : '/',
   test: {
     globals: true,
     environment: 'node',
