@@ -93,3 +93,30 @@ it('says what is not available, and suggests nothing bad', () => {
   const sporty = wardrobe.filter((g) => g.category !== 'shoes' || g.id === 'runners')
   expect(suggestOutfits(sporty, 'office', 'cold', 'd', 3)).toEqual([])
 })
+
+describe('variety', () => {
+  const gym = [
+    make('sport tee', 'tshirt', 'black', 1), make('white tee', 'tshirt', 'white', 3), make('blue tee', 'tshirt', 'light_blue', 3),
+    make('fleece', 'hoodie', 'black', 2), make('hoodie', 'hoodie', 'olive', 2),
+    make('joggers', 'sweatpants', 'black', 1), make('track pants', 'sweatpants', 'black', 1), make('runners', 'shoes', 'khaki', 1),
+  ]
+  it('uses every T-shirt for a workout, also with a small wardrobe', () => {
+    const list = suggestOutfits(gym, 'workout', 'cold', 'day', 3)
+    expect(list).toHaveLength(3)
+    expect(new Set(list.map((s) => s.pieces.base)).size).toBeGreaterThan(1)
+  })
+  it.each(['office', 'casual', 'workout', 'travel'] as const)('%s: any two differ in at least two pieces', (occasion) => {
+    const list = suggestOutfits([...wardrobe, ...gym], occasion, 'cold', 'day', 9)
+    list.forEach((a, i) =>
+      list.slice(i + 1).forEach((b) => {
+        const slots = Object.keys(a.pieces) as (keyof typeof a.pieces)[]
+        const differ = slots.filter((s) => s !== 'belt' && s !== 'tie' && a.pieces[s] !== b.pieces[s])
+        expect(differ.length).toBeGreaterThanOrEqual(2)
+      })
+    )
+  })
+  it('gives fewer rather than repeats', () => {
+    const few = gym.filter((g) => ['sport tee', 'joggers', 'track pants', 'runners', 'hoodie'].includes(g.id))
+    expect(suggestOutfits(few, 'workout', 'warm', 'day', 3)).toHaveLength(1)
+  })
+})

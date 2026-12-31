@@ -126,6 +126,11 @@ export function Suggest({ garments, onRetryGarments, unsaved, onDirtyChange, onS
               />
             ))}
           </ul>
+          {!hasMore && shown.length < PER_ROUND && (
+            <p style={{ color: C.muted, fontSize: 14 }}>
+              No other clearly different outfits for this. More pieces for {OCCASION_RULES[occasion].phrase} would give more.
+            </p>
+          )}
           {(hasMore || round > 0) && (
             <button style={btnSecondary} onClick={() => setRound(hasMore ? round + 1 : 0)}>
               {hasMore ? 'Show three more' : 'Back to the first three'}

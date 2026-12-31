@@ -129,6 +129,10 @@ describe('the newer occasions', () => {
     expect(score([shirt, chino, boots], 'workout')).toMatchObject({ mistake: true })
     expect(reasons([sportTee, sweatpants, runners, { ...parka, formality: 2 }], 'workout', 'cold')).toContain('too heavy')
   })
+  it('workout: any T-shirt will do, a shirt will not', () => {
+    expect(score([tee, sweatpants, runners], 'workout')).toMatchObject({ total: 10 })
+    expect(reasons([shirt, sweatpants, runners], 'workout')).toContain('Too smart for a workout: white shirt')
+  })
   it('formal wants a suit, a wedding also takes a smart jacket', () => {
     const smart = [blazer, shirt, chino, boots]
     expect(points(smart, 'wedding')?.[2]).toBe(2)

@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2026-12-31: More varied suggestions
+- Any two suggestions differ in at least two pieces. When there are no more, Suggest says so.
+- Any T-shirt will do for a workout, and T-shirts go with sweatpants.
+
 ## 2026-12-31: More occasions
 - Twelve occasions instead of three, chosen from cards with icons on the Suggest tab.
 - Each has its own dress rules. When the wardrobe lacks what one asks for, such as a suit, Suggest says so.

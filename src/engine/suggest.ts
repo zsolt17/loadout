@@ -1,7 +1,7 @@
 import { NO_PIECES, SLOTS, choicesFor, outfitKey, wearing, wearsSuit } from './outfits'
 import type { Need, Occasion, Pieces, Slot } from './outfits'
 import { OCCASION_RULES, weatherFor } from './occasions'
-import { averageFormality, scoreOutfit } from './score'
+import { averageFormality, scoreOutfit, tooFormal } from './score'
 import type { Season } from './score'
 import type { Garment } from './types'
 
@@ -20,6 +20,9 @@ const LEAN = 2
 // Keeps a large wardrobe quick on a phone. Which pieces take part changes with the seed.
 const MAX_PER_SLOT = 7
 
+// Changing one piece does not make another outfit. Fewer suggestions are better than repeats.
+const MIN_DIFFERENCES = 2
+
 interface Candidate extends Suggestion {
   formality: number
 }
@@ -35,14 +38,14 @@ export function unavailable(garments: Garment[]): Need[] {
   ]
 }
 
-// The best outfits that also differ from each other. Asking for more keeps the
+// The best outfits that also differ from each other, so there may be fewer than asked. Asking for more keeps the
 // first ones the same. The seed decides between equals, so a new day brings new ones.
 export function suggestOutfits(garments: Garment[], occasion: Occasion, today: Season, seed: string, count: number): Suggestion[] {
   const season = weatherFor(occasion, today)
   const all = candidates(garments, occasion, season, seed)
   const best = all.reduce((max, c) => Math.max(max, c.total), 0)
   // Variety may cost a point, not more.
-  const pool = all
+  let pool = all
     .filter((c) => c.total >= Math.max(GOOD_SCORE, best - 1))
     .map((c) => ({ ...c, order: hash(seed + occasion + outfitKey(c.pieces)) }))
     .sort((a, b) => b.total - a.total || a.order - b.order)
@@ -56,7 +59,8 @@ export function suggestOutfits(garments: Garment[], occasion: Occasion, today: S
       const value = c.total - repetition(c.pieces, used) - LEAN * Math.abs(c.formality - OCCASION_RULES[occasion].leansTo)
       if (value > top) [top, at] = [value, i]
     })
-    const [{ pieces, total }] = pool.splice(at, 1)
+    const { pieces, total } = pool[at]
+    pool = pool.filter((c) => differences(c.pieces, pieces) >= MIN_DIFFERENCES)
     for (const slot of SLOTS) {
       const id = pieces[slot]
       if (id) used.set(id, (used.get(id) ?? 0) + 1)
@@ -66,11 +70,13 @@ export function suggestOutfits(garments: Garment[], occasion: Occasion, today: S
   return picked
 }
 
-// How much of an outfit was already suggested. What is under a pullover hardly shows.
+const differences = (a: Pieces, b: Pieces) => SLOTS.filter((slot) => a[slot] !== b[slot]).length
+
+// How much of an outfit was already suggested. What is under a pullover shows less.
 function repetition(pieces: Pieces, used: Map<string, number>): number {
   return SLOTS.reduce((sum, slot) => {
     const times = used.get(pieces[slot] ?? '') ?? 0
-    return sum + times * ((slot === 'top' || slot === 'base') && pieces.mid ? 0.25 : slot === 'shoes' ? 0.5 : 1)
+    return sum + times * ((slot === 'top' || slot === 'base') && pieces.mid ? 0.5 : slot === 'shoes' ? 0.5 : 1)
   }, 0)
 }
 
@@ -79,7 +85,7 @@ function candidates(garments: Garment[], occasion: Occasion, season: Season, see
   // Pieces outside the dress code only when a slot has nothing else.
   const choices = (...slots: Slot[]) => {
     const available = slots.flatMap((slot) => choicesFor(slot, garments))
-    const fitting = available.filter((g) => g.formality >= min && g.formality <= max)
+    const fitting = available.filter((g) => g.formality >= min && !tooFormal(g, max))
     const list = fitting.length > 0 ? fitting : available
     if (list.length <= MAX_PER_SLOT) return list
     return [...list].sort((a, b) => hash(seed + a.id) - hash(seed + b.id)).slice(0, MAX_PER_SLOT)

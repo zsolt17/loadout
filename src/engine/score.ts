@@ -90,8 +90,14 @@ function result(label: string, max: number, lost: number, problems: string[], fi
   return { part: { label, max, points: Math.max(0, max - lost), reasons: problems.length ? problems : [fine] }, mistake }
 }
 
+// A T-shirt goes with sporty pieces too, so next to those it counts as relaxed.
+function relaxTees(list: Garment[]): Garment[] {
+  const lowest = Math.min(...list.map((g) => g.formality))
+  return list.map((g) => (g.category === 'tshirt' && lowest === 1 && g.formality > 2 ? { ...g, formality: 2 } : g))
+}
+
 function formalityPart(worn: Wearing): Result {
-  const sorted = wornList(worn).sort((a, b) => a.formality - b.formality)
+  const sorted = relaxTees(wornList(worn)).sort((a, b) => a.formality - b.formality)
   const low = sorted[0]
   const high = sorted[sorted.length - 1]
   const gap = high.formality - low.formality
@@ -150,13 +156,16 @@ const isPair = (a: Color, b: Color, x: Color, y: Color) => (a === x && b === y) 
 const nearMiss = (a: Color, b: Color) => NEAR_MISSES.some(([x, y]) => isPair(a, b, x, y))
 const almostMatch = (a: Garment, b: Garment) => `Almost the same shade: ${garmentTitle(a)} and ${garmentTitle(b)}`
 
+// Nobody is overdressed in a T-shirt.
+export const tooFormal = (g: Garment, max: number) => g.formality > max && g.category !== 'tshirt'
+
 // How far the least fitting piece is outside what the occasion accepts.
 function distance(worn: Wearing, occasion: Occasion): number {
   const [min, max] = OCCASION_RULES[occasion].accepts
-  return Math.max(...wornList(worn).map((g) => Math.max(min - g.formality, g.formality - max, 0)))
+  return Math.max(...wornList(worn).map((g) => Math.max(min - g.formality, tooFormal(g, max) ? g.formality - max : 0, 0)))
 }
 
-export const averageFormality = (list: Garment[]) => list.reduce((sum, g) => sum + g.formality, 0) / list.length
+export const averageFormality = (list: Garment[]) => relaxTees(list).reduce((sum, g) => sum + g.formality, 0) / list.length
 
 // The occasions an outfit is right for, best match first.
 function suitedTo(worn: Wearing, season: Season): Occasion[] {
@@ -178,7 +187,7 @@ function occasionPart(worn: Wearing, occasion: Occasion | null, season: Season):
   const far = distance(worn, occasion)
   const titles = (list: Garment[]) => list.map(garmentTitle).join(', ')
   const low = titles(wornList(worn).filter((g) => g.formality < min))
-  const high = titles(wornList(worn).filter((g) => g.formality > max))
+  const high = titles(wornList(worn).filter((g) => tooFormal(g, max)))
   const unmet = wants && !wants.met(worn) ? wants : null
   const problems = [
     ...(low ? [`Too ${min <= 2 ? 'sporty' : 'casual'} for ${phrase}: ${low}`] : []),
