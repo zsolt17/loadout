@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-31: Five categories, weather first
+- Daily / Casual, Smart casual / Office, Elevated / Evening, Formal, and Active / Utility replace the twelve
+  occasions. Each card says what it covers, and the stylist is told the same.
+- Formal calls for a suit; a smart jacket comes closest. Active takes sports clothes and sturdy ones.
+- Suggest asks for the weather before the category. It starts at the season of the calendar.
+- Saved outfits and the stylist's outfits move to the category their old occasion belongs to. No migration:
+  the database keeps the old names.
+
 ## 2026-12-31: The stylist's outfits stay
 - Outfits from the stylist stay on the device after closing the app, up to 15 per occasion and weather.
 - Each can be removed. One with a deleted garment is no longer shown.

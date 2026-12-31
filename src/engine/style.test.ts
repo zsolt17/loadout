@@ -100,8 +100,8 @@ describe('stylist', () => {
 
   it('describes the wardrobe, the style and past outfits by number', () => {
     const profile = { ...NO_STYLE, styles: ['rugged' as const], notes: 'No ties', liked: [['white tee', 'blue jeans'], ['gone', 'white tee']] }
-    const brief = buildBrief(list, { occasion: 'date', season: 'cold', profile, seen: [['black tee', 'grey jeans']] })
-    expect(brief).toContain('Occasion: date night\nWeather: cold')
+    const brief = buildBrief(list, { occasion: 'evening', season: 'cold', profile, seen: [['black tee', 'grey jeans']] })
+    expect(brief).toContain('Occasion: Elevated / Evening (Nice dinners, drinks, higher-stakes meetings)\nWeather: cold')
     expect(brief).toContain(`${n('field jacket')}. field jacket | jacket | olive | formality 3 of 5`)
     expect(brief).toContain('In his own words: No ties')
     expect(brief).toContain(`Outfits he liked\n- ${n('white tee')} + ${n('blue jeans')}\n\n`)
@@ -125,12 +125,16 @@ describe('stylist', () => {
   it('keeps looks through storage, newest first, and drops what is broken', () => {
     const [a] = toLooks([raw('white tee', 'blue jeans', 'black boots')], list)
     const [b] = toLooks([raw('black tee', 'blue jeans', 'black boots')], list)
-    const kept = addLooks(addLooks({}, 'date cold', [a]), 'date cold', [b])
-    expect(parseLooksByKey(JSON.parse(JSON.stringify(kept)))).toEqual({ 'date cold': [b, a] })
-    expect(removeLook(kept, 'date cold', b)).toEqual({ 'date cold': [a] })
+    const kept = addLooks(addLooks({}, 'evening cold', [a]), 'evening cold', [b])
+    expect(parseLooksByKey(JSON.parse(JSON.stringify(kept)))).toEqual({ 'evening cold': [b, a] })
+    expect(removeLook(kept, 'evening cold', b)).toEqual({ 'evening cold': [a] })
     expect(wearableLooks([a, b], list.filter((g) => g.id !== 'black tee'))).toEqual([a])
-    expect(parseLooksByKey({ x: [null, { ...a, pieces: {} }, { ...a, why: 1 }, a], y: 3 })).toEqual({ x: [a], y: [] })
+    expect(parseLooksByKey({ 'office mild': [null, { ...a, pieces: {} }, { ...a, why: 1 }, a], 'casual warm': 3, x: [a] })).toEqual({ 'office mild': [a] })
     for (const bad of [null, [], 'x', 4]) expect(parseLooksByKey(bad)).toEqual({})
+  })
+  it('moves looks of an earlier occasion to where it belongs now', () => {
+    const [a, b] = toLooks([raw('white tee', 'blue jeans', 'black boots'), raw('black tee', 'blue jeans', 'black boots')], list)
+    expect(parseLooksByKey({ 'evening cold': [a], 'date cold': [a, b], 'wedding mild': [b] })).toEqual({ 'evening cold': [a, b], 'formal mild': [b] })
   })
   it('does not keep looks without end', () => {
     const look = (name: string) => ({ name, why: '', tip: '', pieces: NO_PIECES })

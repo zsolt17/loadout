@@ -147,7 +147,7 @@ export function tasteFrom(profile: StyleProfile | null, garments: Garment[]): ((
 
 // ---- Quiz ----------------------------------------------------------------------
 // Both outfits of a pair are for the same occasion, so the answer is about style.
-const QUIZ: readonly Occasion[] = ['casual', 'date', 'office', 'travel', 'evening', 'festival', 'casual', 'office', 'date', 'travel']
+const QUIZ: readonly Occasion[] = ['casual', 'evening', 'office', 'casual', 'evening', 'office', 'casual', 'evening', 'office', 'casual']
 export const QUIZ_LENGTH = QUIZ.length
 
 export interface QuizPair {

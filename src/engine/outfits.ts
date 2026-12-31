@@ -3,22 +3,23 @@ import type { Category, Garment } from './types'
 export const SLOTS = ['outer', 'mid', 'top', 'base', 'bottom', 'shoes', 'belt', 'tie'] as const
 export type Slot = (typeof SLOTS)[number]
 
-// Mirrors the CHECK constraint in 0005_more_occasions.sql (tested).
-export const OCCASIONS = [
-  'casual',
-  'office',
-  'meeting',
-  'date',
-  'evening',
-  'formal',
-  'wedding',
-  'workout',
-  'travel',
-  'festival',
-  'beach',
-  'outdoor',
-] as const
+// By the names the database knows (0005_more_occasions.sql).
+export const OCCASIONS = ['casual', 'office', 'evening', 'formal', 'workout'] as const
 export type Occasion = (typeof OCCASIONS)[number]
+
+// Where the occasions of earlier versions belong now.
+const EARLIER: Record<string, Occasion> = {
+  meeting: 'evening',
+  date: 'evening',
+  wedding: 'formal',
+  travel: 'workout',
+  festival: 'casual',
+  beach: 'casual',
+  outdoor: 'casual',
+}
+
+export const currentOccasion = (name: string | null): Occasion | null =>
+  OCCASIONS.find((o) => o === name) ?? EARLIER[name ?? ''] ?? null
 
 // Garment id per slot, null when the slot is empty.
 export type Pieces = Record<Slot, string | null>
@@ -46,18 +47,19 @@ export type Need = 'top' | 'bottom' | 'shoes'
 export const NEED_LABEL: Record<Need, string> = { top: 'a top', bottom: 'pants', shoes: 'shoes' }
 
 export const OCCASION_LABEL: Record<Occasion, string> = {
-  casual: 'Casual outing',
-  office: 'Office',
-  meeting: 'Business meeting',
-  date: 'Date night',
-  evening: 'Evening out',
-  formal: 'Formal occasion',
-  wedding: 'Wedding',
-  workout: 'Workout',
-  travel: 'Travel',
-  festival: 'Festival',
-  beach: 'Beach day',
-  outdoor: 'Winter outdoor',
+  casual: 'Daily / Casual',
+  office: 'Smart casual / Office',
+  evening: 'Elevated / Evening',
+  formal: 'Formal',
+  workout: 'Active / Utility',
+}
+
+export const OCCASION_EXAMPLES: Record<Occasion, string> = {
+  casual: 'Errands, coffee, weekend walks, relaxed hangouts',
+  office: 'Day-to-day work, team meetings, casual dinners, city breaks',
+  evening: 'Nice dinners, drinks, higher-stakes meetings',
+  formal: 'Weddings, black-tie events, milestone celebrations',
+  workout: 'Training, travel, moving, heavy errands',
 }
 
 export const SLOT_CATEGORIES: Record<Slot, readonly Category[]> = {

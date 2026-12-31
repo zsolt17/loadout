@@ -1,3 +1,4 @@
+import { currentOccasion } from '../engine/outfits'
 import type { Outfit } from '../engine/outfits'
 import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
 
@@ -88,7 +89,7 @@ export function garmentToRow(
 export interface OutfitRow {
   id: string
   name: string | null
-  occasion: Outfit['occasion']
+  occasion: string | null
   outer_id: string | null
   mid_id: string | null
   top_id: string | null
@@ -103,7 +104,7 @@ export function rowToOutfit(row: OutfitRow): Outfit {
   return {
     id: row.id,
     name: row.name,
-    occasion: row.occasion,
+    occasion: currentOccasion(row.occasion),
     pieces: {
       outer: row.outer_id,
       mid: row.mid_id,

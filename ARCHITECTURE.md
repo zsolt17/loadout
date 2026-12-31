@@ -61,7 +61,7 @@ touching anything the user already changed.
 - **The score is plain code.** `engine/score.ts` gives formality 4, colour 3, occasion 2 and season 1, so the
   same outfit always scores the same. A clear mistake caps it at 5. Nothing about it is stored.
 - **Each occasion is a small set of rules** in `engine/occasions.ts`: accepted formality, what it leans to, and
-  at most one special wish, such as a suit. Beach and winter outdoor also set the weather.
+  at most one special wish, such as a suit.
 - **Quick suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks
   good ones that repeat few garments. The date is the seed: the same all day, different tomorrow.
   The style profile adds or takes at most 2 points, so taste chooses between good outfits only.

@@ -20,7 +20,7 @@ describe('matches the migrations', () => {
   it('occasions', () => {
     const latest = readFileSync('supabase/migrations/0005_more_occasions.sql', 'utf8')
     const list = latest.match(/check \(occasion in \(([^)]*)\)/)?.[1] ?? ''
-    expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...OCCASIONS])
+    expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual(expect.arrayContaining([...OCCASIONS]))
   })
   it('slots', () => {
     const added = readFileSync('supabase/migrations/0004_layered_tops.sql', 'utf8')
@@ -64,6 +64,6 @@ it('leaves the slot of a deleted garment empty', () => {
 
 it('titles an outfit by name, then occasion', () => {
   expect(outfitTitle({ name: ' Monday ', occasion: 'office' })).toBe('Monday')
-  expect(outfitTitle({ name: ' ', occasion: 'office' })).toBe('Office')
+  expect(outfitTitle({ name: ' ', occasion: 'office' })).toBe('Smart casual / Office')
   expect(outfitTitle({ name: null, occasion: null })).toBe('Outfit')
 })

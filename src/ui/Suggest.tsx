@@ -7,7 +7,7 @@ import type { Occasion, Outfit, Pieces } from '../engine/outfits'
 import { SEASONS, SEASON_LABEL, seasonOf } from '../engine/score'
 import { idsOf, opinionOf, remember, tasteFrom, tookQuiz, NO_STYLE } from '../engine/style'
 import type { StyleProfile } from '../engine/style'
-import { wearableLooks } from '../engine/stylist'
+import { lookKey, wearableLooks } from '../engine/stylist'
 import type { Look } from '../engine/stylist'
 import { GOOD_SCORE, suggestOutfits, unavailable } from '../engine/suggest'
 import type { Suggestion } from '../engine/suggest'
@@ -19,7 +19,6 @@ import { StyleEditor } from './StyleEditor'
 import type { GarmentsState } from './Wardrobe'
 import { ErrorNotice, Loading, Placeholder } from './components'
 import { C, btnPrimary, btnSecondary, cardStyle } from './theme'
-import { lookKey } from './useStylist'
 import type { Stylist } from './useStylist'
 
 const PER_ROUND = 3
@@ -105,6 +104,7 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
     const opinion = profile && opinionOf(profile, ids)
     return <Rating value={opinion} onRate={(v) => void stylist.save(remember(profile ?? NO_STYLE, ids, v === opinion ? null : v))} />
   }
+  const choosingNow = occasion === null || choosing
   const key = occasion && lookKey(occasion, season)
   const looks = wearableLooks((key && stylist.looks[key]) || [], list)
 
@@ -112,7 +112,7 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
   const shown = found.slice(round * PER_ROUND, (round + 1) * PER_ROUND)
   // Said once above the list when none of them has it, such as a suit.
   const wants = occasion && OCCASION_RULES[occasion].wants
-  const unmet = wants && !shown.some((s) => wants.met(wearing(s.pieces, list))) ? wants.text : null
+  const unmet = wants && shown.every((s) => wants.cost(wearing(s.pieces, list)) > 0) ? wants.text : null
   const hasMore = found.length > (round + 1) * PER_ROUND
 
   return (
@@ -138,7 +138,18 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
           </span>
         </button>
       )}
-      {occasion === null || choosing ? (
+      <Choice
+        label="Weather"
+        values={SEASONS}
+        labels={SEASON_LABEL}
+        value={season}
+        onChange={(v) => {
+          setSeason(v)
+          setFollowed(profile ?? null)
+          setRound(0)
+        }}
+      />
+      {choosingNow ? (
         <>
           <h2 style={{ fontSize: 18, fontWeight: 600 }}>What's it for?</h2>
           <OccasionPicker
@@ -153,31 +164,16 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
           />
         </>
       ) : (
-        <>
-          <button
-            onClick={() => setChoosing(true)}
-            style={{ ...btnSecondary, display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 10px', background: C.surface }}
-          >
-            <OccasionIcon occasion={occasion} active />
-            <span style={{ flex: 1, textAlign: 'left' }}>{OCCASION_LABEL[occasion]}</span>
-            <span style={{ color: C.muted, fontSize: 14, fontWeight: 400 }}>Change</span>
-          </button>
-          {!OCCASION_RULES[occasion].season && (
-            <Choice
-              label="Weather"
-              values={SEASONS}
-              labels={SEASON_LABEL}
-              value={season}
-              onChange={(v) => {
-                setSeason(v)
-                setFollowed(profile ?? null)
-                setRound(0)
-              }}
-            />
-          )}
-        </>
+        <button
+          onClick={() => setChoosing(true)}
+          style={{ ...btnSecondary, display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 10px', background: C.surface }}
+        >
+          <OccasionIcon occasion={occasion} active />
+          <span style={{ flex: 1, textAlign: 'left' }}>{OCCASION_LABEL[occasion]}</span>
+          <span style={{ color: C.muted, fontSize: 14, fontWeight: 400 }}>Change</span>
+        </button>
       )}
-      {occasion === null || choosing ? null : missing.length > 0 ? (
+      {choosingNow ? null : missing.length > 0 ? (
         <Placeholder>Nothing in your wardrobe for: {missing.map((need) => NEED_LABEL[need]).join(', ')}</Placeholder>
       ) : (
         <>

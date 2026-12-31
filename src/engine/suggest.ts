@@ -1,6 +1,6 @@
 import { NO_PIECES, SLOTS, choicesFor, outfitKey, wearing, wearsSuit } from './outfits'
 import type { Need, Occasion, Pieces, Slot } from './outfits'
-import { OCCASION_RULES, weatherFor } from './occasions'
+import { OCCASION_RULES } from './occasions'
 import { averageFormality, scoreOutfit, tooFormal } from './score'
 import type { Season } from './score'
 import type { Garment } from './types'
@@ -44,8 +44,7 @@ export function unavailable(garments: Garment[]): Need[] {
 // The best outfits that also differ from each other, so there may be fewer than asked.
 // Asking for more keeps the first ones the same. The seed decides between equals, so a
 // new day brings new ones.
-export function suggestOutfits(garments: Garment[], occasion: Occasion, today: Season, seed: string, count: number, taste: Taste = null): Suggestion[] {
-  const season = weatherFor(occasion, today)
+export function suggestOutfits(garments: Garment[], occasion: Occasion, season: Season, seed: string, count: number, taste: Taste = null): Suggestion[] {
   const all = candidates(garments, occasion, season, seed)
   const best = all.reduce((max, c) => Math.max(max, c.total), 0)
   // Variety may cost a point, not more.

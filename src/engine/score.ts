@@ -1,5 +1,5 @@
 import { COLOR_LABEL, garmentTitle } from './garments'
-import { OCCASION_RULES, weatherFor } from './occasions'
+import { OCCASION_RULES } from './occasions'
 import { OCCASIONS, OCCASION_LABEL, SLOTS, SLOT_LABEL, choicesFor, putOn, wearing, wearsSuit } from './outfits'
 import type { Need, Occasion, Pieces, Slot, Wearing } from './outfits'
 import type { Color, Formality, Garment } from './types'
@@ -72,7 +72,7 @@ export function missingSlots(worn: Wearing): Need[] {
 // to suit one of them.
 export function scoreOutfit(worn: Wearing, occasion: Occasion | null, season: Season): Score | null {
   if (missingSlots(worn).length > 0) return null
-  const results = [formalityPart(worn), colorPart(worn), occasionPart(worn, occasion, season), seasonPart(worn, weatherFor(occasion, season))]
+  const results = [formalityPart(worn), colorPart(worn), occasionPart(worn, occasion), seasonPart(worn, season)]
   const sum = results.reduce((n, r) => n + r.part.points, 0)
   const mistake = results.some((r) => r.mistake)
   return { total: mistake ? Math.min(sum, MISTAKE_CAP) : sum, mistake, parts: results.map((r) => r.part) }
@@ -168,18 +168,15 @@ function distance(worn: Wearing, occasion: Occasion): number {
 export const averageFormality = (list: Garment[]) => relaxTees(list).reduce((sum, g) => sum + g.formality, 0) / list.length
 
 // The occasions an outfit is right for, best match first.
-function suitedTo(worn: Wearing, season: Season): Occasion[] {
+function suitedTo(worn: Wearing): Occasion[] {
   const average = averageFormality(wornList(worn))
   const away = (o: Occasion) => Math.abs(OCCASION_RULES[o].leansTo - average)
-  return OCCASIONS.filter((o) => {
-    const { wants } = OCCASION_RULES[o]
-    return distance(worn, o) === 0 && (wants?.met(worn) ?? true) && weatherFor(o, season) === season
-  }).sort((a, b) => away(a) - away(b))
+  return OCCASIONS.filter((o) => distance(worn, o) === 0 && !OCCASION_RULES[o].wants?.cost(worn)).sort((a, b) => away(a) - away(b))
 }
 
-function occasionPart(worn: Wearing, occasion: Occasion | null, season: Season): Result {
+function occasionPart(worn: Wearing, occasion: Occasion | null): Result {
   if (occasion === null) {
-    const suits = suitedTo(worn, season).slice(0, 3).map((o) => OCCASION_LABEL[o].toLowerCase())
+    const suits = suitedTo(worn).slice(0, 3).map((o) => OCCASION_LABEL[o].toLowerCase())
     if (suits.length > 0) return result('Occasion', 2, 0, [], `Suits: ${suits.join(', ')}`)
     return result('Occasion', 2, 1, ['No single occasion suits every piece'], '')
   }
@@ -188,13 +185,13 @@ function occasionPart(worn: Wearing, occasion: Occasion | null, season: Season):
   const titles = (list: Garment[]) => list.map(garmentTitle).join(', ')
   const low = titles(wornList(worn).filter((g) => g.formality < min))
   const high = titles(wornList(worn).filter((g) => tooFormal(g, max)))
-  const unmet = wants && !wants.met(worn) ? wants : null
+  const unmet = wants?.cost(worn) ?? 0
   const problems = [
     ...(low ? [`Too ${min <= 2 ? 'sporty' : 'casual'} for ${phrase}: ${low}`] : []),
-    ...(high ? [`Too ${max <= 2 ? 'smart' : 'formal'} for ${phrase}: ${high}`] : []),
-    ...(unmet ? [unmet.text] : []),
+    ...(high ? [`Too ${max <= 3 ? 'smart' : 'formal'} for ${phrase}: ${high}`] : []),
+    ...(wants && unmet > 0 ? [wants.text] : []),
   ]
-  return result('Occasion', 2, far + (unmet?.cost ?? 0), problems, `Right for ${phrase}`, far >= 2)
+  return result('Occasion', 2, far + unmet, problems, `Right for ${phrase}`, far >= 2)
 }
 
 // Judged by layers: a summer T-shirt under a pullover is fine in winter.

@@ -48,4 +48,6 @@ it('writes an outfit and reads it back unchanged', () => {
   }
   expect(outfitToRow(outfit)).toMatchObject({ outer_id: 'a', base_id: 'g', shoes_id: 'e', tie_id: null })
   expect(rowToOutfit(outfitToRow(outfit))).toEqual(outfit)
+  expect(rowToOutfit({ ...outfitToRow(outfit), occasion: 'wedding' })).toEqual({ ...outfit, occasion: 'formal' })
+  expect(rowToOutfit({ ...outfitToRow(outfit), occasion: null }).occasion).toBeNull()
 })

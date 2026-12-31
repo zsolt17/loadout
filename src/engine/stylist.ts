@@ -1,8 +1,7 @@
 import { CATEGORIES, COLOR_LABEL, WARMTH_LABEL, garmentTitle } from './garments'
-import { OCCASION_RULES } from './occasions'
-import { NO_PIECES, SLOTS, SLOT_CATEGORIES, outfitKey, wearing, wearsSuit } from './outfits'
+import { NO_PIECES, OCCASION_EXAMPLES, OCCASION_LABEL, SLOTS, SLOT_CATEGORIES, currentOccasion, outfitKey, wearing, wearsSuit } from './outfits'
 import type { Occasion, Pieces } from './outfits'
-import { missingSlots } from './score'
+import { SEASONS, missingSlots } from './score'
 import type { Season } from './score'
 import { BOLDNESS_LABEL, FIT_LABEL, STYLE_LABEL } from './style'
 import type { StyleProfile } from './style'
@@ -18,6 +17,8 @@ export interface Look {
 
 // Per occasion and weather, newest first.
 export type LooksByKey = Record<string, Look[]>
+
+export const lookKey = (occasion: Occasion, season: Season) => `${occasion} ${season}`
 
 const MAX_KEPT = 15
 
@@ -37,7 +38,8 @@ export function wearableLooks(looks: Look[], garments: Garment[]): Look[] {
   return looks.filter((l) => SLOTS.every((slot) => l.pieces[slot] === null || ids.has(l.pieces[slot])))
 }
 
-// Reads what the device kept, dropping whatever this version cannot use.
+// Reads what the device kept, dropping whatever this version cannot use. Looks for an
+// occasion of an earlier version join the one it belongs to now.
 export function parseLooksByKey(value: unknown): LooksByKey {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
   const isLook = (l: Partial<Look> | null) =>
@@ -47,7 +49,16 @@ export function parseLooksByKey(value: unknown): LooksByKey {
     typeof l.pieces === 'object' &&
     l.pieces !== null &&
     SLOTS.every((slot) => l.pieces![slot] === null || typeof l.pieces![slot] === 'string')
-  return Object.fromEntries(Object.entries(value).map(([key, looks]) => [key, Array.isArray(looks) ? looks.filter(isLook) : []]))
+  const all: LooksByKey = {}
+  for (const [key, looks] of Object.entries(value)) {
+    const [occasion, season] = key.split(' ')
+    const now = currentOccasion(occasion)
+    if (!now || !SEASONS.some((s) => s === season) || !Array.isArray(looks)) continue
+    const target = lookKey(now, season as Season)
+    const known = new Set((all[target] ?? []).map((l) => outfitKey(l.pieces)))
+    all[target] = [...(all[target] ?? []), ...looks.filter((l) => isLook(l) && !known.has(outfitKey(l.pieces)))].slice(0, MAX_KEPT)
+  }
+  return all
 }
 
 // What the edge function returns: garments by their number on the picture sheet.
@@ -101,7 +112,7 @@ export function buildBrief(list: Garment[], { occasion, season, profile, seen }:
     ...(profile.notes.trim() ? [`In his own words: ${profile.notes.trim()}`] : []),
   ]
   return [
-    `Occasion: ${OCCASION_RULES[occasion].phrase}\nWeather: ${season}`,
+    `Occasion: ${OCCASION_LABEL[occasion]} (${OCCASION_EXAMPLES[occasion]})\nWeather: ${season}`,
     `Wardrobe\n${list.map(describe).join('\n')}`,
     ...lines('His style', style ?? []),
     ...lines('Outfits he liked', outfits(profile?.liked ?? [])),

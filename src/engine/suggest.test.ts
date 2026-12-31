@@ -105,7 +105,7 @@ describe('variety', () => {
     expect(list).toHaveLength(3)
     expect(new Set(list.map((s) => s.pieces.base)).size).toBeGreaterThan(1)
   })
-  it.each(['office', 'casual', 'workout', 'travel'] as const)('%s: any two differ in at least two pieces', (occasion) => {
+  it.each(['office', 'casual', 'workout', 'evening'] as const)('%s: any two differ in at least two pieces', (occasion) => {
     const list = suggestOutfits([...wardrobe, ...gym], occasion, 'cold', 'day', 9)
     list.forEach((a, i) =>
       list.slice(i + 1).forEach((b) => {
