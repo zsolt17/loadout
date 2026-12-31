@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-31: Phase 2, add garments
+- Add garment: take or choose a photo, automatic cut-out and details, check, save, add another.
+- `0002_add_garments.sql`: garment details, `ai_usage`, private photo bucket.
+- Edge Function `garment-intake` for the two paid AI calls, with a monthly budget.
+- Wardrobe shows pictures and colours. Settings shows AI spend this month.
+
 ## 2026-12-31: Phase 1, foundation
 - App shell: Wardrobe, Outfits and Suggest tabs, Settings behind the gear icon.
 - Email and password sign-in, session kept between launches, sign-out in Settings. No sign-up screen.

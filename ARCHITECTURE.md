@@ -4,12 +4,13 @@ What the app is and why it is built this way. How the code is written: `CONVENTI
 What changed and when: `specification.md`.
 
 ## What it is
-A personal digital wardrobe for one user, installed on an iPhone as a PWA. Phase 1 is the
-foundation: sign-in, three tabs, and a wardrobe list read from the backend.
+A personal digital wardrobe for one user, installed on an iPhone as a PWA. It has
+sign-in, three tabs, and a wardrobe filled by photographing garments.
 
 ## Parts
 - **Frontend:** Vite, React 18, strict TypeScript. Static files on GitHub Pages under `/loadout/`.
-- **Backend:** its own Supabase project (Postgres, Auth, Row Level Security).
+- **Backend:** its own Supabase project (Postgres, Auth, Storage, one Edge Function).
+- **AI:** fal.ai removes backgrounds, the Claude API describes the garment. Both are paid per use.
 - **Deploy:** a push to `main` runs typecheck, tests and build in GitHub Actions, then publishes.
 
 ## Layers
@@ -20,12 +21,29 @@ foundation: sign-in, three tabs, and a wardrobe list read from the backend.
 | `src/ui/` | React screens. `App.tsx` holds session and wardrobe state. |
 
 ## Data
-One table, `garments`: owner, optional name, category, status and timestamps. A trigger keeps
-`updated_at` current.
+- `garments`: owner, details, status, picture paths and timestamps. A trigger keeps `updated_at` current.
+- `ai_usage`: one row per paid AI call with its cost. Append-only.
+- Storage bucket `garments`, private: `<user id>/<garment id>/photo.jpg` and `cutout.png`. The app shows
+  them through signed links that expire after an hour.
+
+## Adding a garment
+1. The phone turns the photo upright, shrinks it to 1024px and re-encodes it, which drops the location.
+2. It calls the Edge Function `garment-intake` twice at the same time: once for the cut-out, once for the
+   details. The function checks the user and the monthly budget, calls the AI service, records the cost
+   and returns the answer. It stores no images.
+3. The answers fill the form, without touching anything the user already changed.
+4. Save uploads the pictures and then writes the row.
 
 ## Decisions
 - **Access is enforced in the database.** The repo and the client key are public. Row Level Security
   limits each row to its owner, signed-out requests have no table privileges, and sign-ups are off.
+- **AI keys live only in the Edge Function's secrets.** Anything shipped to the browser is public.
+- **AI helps, it never blocks.** Either call can fail and the garment can still be saved by hand.
+- **Monthly AI budget.** The function refuses paid calls once the month's recorded cost reaches the cap.
+  If it cannot read the total, it does not spend. Prepaid credit is the second limit.
+- **Image work happens on the phone.** Edge Functions have 2 seconds of CPU and no image library.
+- **Saves can be retried.** The garment id is made on the phone and the row is upserted, so a save whose
+  answer got lost is not stored twice.
 - **Online only.** The service worker caches the app shell, never data. There is no write queue.
 - **A failed session check is not "signed out".** Free Supabase projects pause after about a week
   without use. The app then says so and offers Retry instead of showing the sign-in form.

@@ -2,9 +2,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import { C } from './theme'
 
 export type Tab = 'wardrobe' | 'outfits' | 'suggest'
-export type View = Tab | 'settings'
+export type View = Tab | 'settings' | 'add'
 
-const ICONS: Record<View, ReactNode> = {
+const ICONS: Record<Tab | 'settings', ReactNode> = {
   // clothes hanger
   wardrobe: <path d="M9.5 6.5a2.5 2.5 0 1 1 2.5 2.5v2L3 17.5V19h18v-1.5L12 11" />,
   // stacked layers
@@ -32,7 +32,7 @@ const ICONS: Record<View, ReactNode> = {
   ),
 }
 
-function Icon({ name }: { name: View }) {
+function Icon({ name }: { name: Tab | 'settings' }) {
   return (
     <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {ICONS[name]}
@@ -51,6 +51,7 @@ export const VIEW_TITLE: Record<View, string> = {
   outfits: 'Outfits',
   suggest: 'Suggest',
   settings: 'Settings',
+  add: 'Add garment',
 }
 
 const plainButton: CSSProperties = { background: 'transparent', border: 'none', cursor: 'pointer' }
@@ -100,7 +101,7 @@ export function BottomNav({ view, setView }: { view: View; setView: (v: View) =>
       }}
     >
       {TABS.map(({ key, label }) => {
-        const active = view === key
+        const active = view === key || (key === 'wardrobe' && view === 'add')
         return (
           <button
             key={key}

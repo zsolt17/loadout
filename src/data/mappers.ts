@@ -1,22 +1,84 @@
-import type { Category, Garment, Status } from '../engine/types'
+import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
 
 // Pure row <-> app-object conversion. Rows are snake_case, app objects camelCase.
-export interface GarmentRow {
+
+// What the edge function returns for the "tags" job; its keys are column names.
+export interface TagsRow {
+  name: GarmentDetails['name']
+  category: GarmentDetails['category']
+  subcategory: GarmentDetails['subcategory']
+  color_main: GarmentDetails['colorMain']
+  color_secondary: GarmentDetails['colorSecondary']
+  pattern: GarmentDetails['pattern']
+  formality: GarmentDetails['formality']
+  warmth: GarmentDetails['warmth']
+  material: GarmentDetails['material']
+  brand: GarmentDetails['brand']
+  size: GarmentDetails['size']
+}
+
+export interface GarmentWriteRow extends TagsRow {
   id: string
-  name: string | null
-  category: Category
-  status: Status
+  status: Garment['status']
+  notes: string | null
+  photo_path: string
+  cutout_path: string | null
+}
+
+export interface GarmentRow extends GarmentWriteRow {
   created_at: string
   updated_at: string
 }
 
-export function rowToGarment(row: GarmentRow): Garment {
+export function rowToDetails(row: TagsRow): GarmentDetails {
   return {
-    id: row.id,
     name: row.name,
     category: row.category,
+    subcategory: row.subcategory,
+    colorMain: row.color_main,
+    colorSecondary: row.color_secondary,
+    pattern: row.pattern,
+    formality: row.formality,
+    warmth: row.warmth,
+    material: row.material,
+    brand: row.brand,
+    size: row.size,
+  }
+}
+
+export function rowToGarment(row: GarmentRow, pictureUrl: string | null): Garment {
+  return {
+    ...rowToDetails(row),
+    id: row.id,
     status: row.status,
+    notes: row.notes,
+    pictureUrl,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  }
+}
+
+export function garmentToRow(
+  id: string,
+  g: NewGarment,
+  paths: { photo: string; cutout: string | null }
+): GarmentWriteRow {
+  return {
+    id,
+    name: g.name,
+    category: g.category,
+    subcategory: g.subcategory,
+    color_main: g.colorMain,
+    color_secondary: g.colorSecondary,
+    pattern: g.pattern,
+    formality: g.formality,
+    warmth: g.warmth,
+    material: g.material,
+    brand: g.brand,
+    size: g.size,
+    status: g.status,
+    notes: g.notes,
+    photo_path: paths.photo,
+    cutout_path: paths.cutout,
   }
 }

@@ -1,16 +1,33 @@
 import { readFileSync } from 'node:fs'
-import { CATEGORIES, STATUSES, garmentTitle } from './garments'
+import { VALUES } from '../../supabase/functions/garment-intake/tags.ts'
+import { CATEGORIES, COLORS, FORMALITIES, PATTERNS, STATUSES, WARMTHS, garmentTitle } from './garments'
 
-const sql = readFileSync('supabase/migrations/0001_init.sql', 'utf8')
+const sql = ['0001_init', '0002_add_garments'].map((f) => readFileSync(`supabase/migrations/${f}.sql`, 'utf8')).join('\n')
 
 function checkValues(column: string): string[] {
   const list = sql.match(new RegExp(`check \\(${column} in \\(([^)]*)\\)`))?.[1] ?? ''
   return [...list.matchAll(/'([^']+)'/g)].map((m) => m[1])
 }
 
-describe('garment lists match the database constraints', () => {
-  it('categories', () => expect(checkValues('category')).toEqual([...CATEGORIES]))
-  it('statuses', () => expect(checkValues('status')).toEqual([...STATUSES]))
+describe('value lists match the database constraints', () => {
+  it.each([
+    ['category', CATEGORIES],
+    ['status', STATUSES],
+    ['color_main', COLORS],
+    ['color_secondary', COLORS],
+    ['pattern', PATTERNS],
+    ['warmth', WARMTHS],
+  ])('%s', (column, values) => expect(checkValues(column)).toEqual([...values]))
+})
+
+it('value lists match the edge function', () => {
+  expect(VALUES).toEqual({
+    category: [...CATEGORIES],
+    color: [...COLORS],
+    pattern: [...PATTERNS],
+    formality: [...FORMALITIES],
+    warmth: [...WARMTHS],
+  })
 })
 
 describe('garmentTitle', () => {

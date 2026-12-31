@@ -9,6 +9,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 
 const TIMEOUT_MS = 12_000
 
+// Photo uploads and AI calls legitimately take longer than ordinary requests.
+function timeoutFor(input: RequestInfo | URL): number {
+  const url = input instanceof Request ? input.url : String(input)
+  if (url.includes('/functions/v1/')) return 90_000
+  if (url.includes('/storage/v1/')) return 60_000
+  return TIMEOUT_MS
+}
+
 // Shared client. Only this module and repository.ts may touch Supabase.
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -19,7 +27,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   },
   global: {
     // Fail instead of hanging when the backend never answers.
-    fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS) }),
+    fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(timeoutFor(input)) }),
   },
 })
 

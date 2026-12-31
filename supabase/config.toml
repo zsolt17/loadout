@@ -3,3 +3,6 @@ project_id = "loadout"
 
 [db]
 major_version = 17
+
+[functions.garment-intake]
+verify_jwt = true

@@ -1,6 +1,7 @@
-import type { Category, Garment } from './types'
+import type { Category, Color, Formality, Garment, Pattern, Warmth } from './types'
 
-// Both lists mirror the CHECK constraints in supabase/migrations (tested).
+// These lists mirror the CHECK constraints in supabase/migrations and the edge
+// function's tags.ts (both tested).
 export const CATEGORIES = [
   'tshirt',
   'shirt',
@@ -17,6 +18,32 @@ export const CATEGORIES = [
 
 export const STATUSES = ['active', 'wash', 'retired', 'wishlist'] as const
 
+export const COLORS = [
+  'black',
+  'charcoal',
+  'grey',
+  'light_grey',
+  'white',
+  'cream',
+  'navy',
+  'blue',
+  'light_blue',
+  'olive',
+  'green',
+  'khaki',
+  'beige',
+  'brown',
+  'burgundy',
+  'red',
+  'other',
+] as const
+
+export const PATTERNS = ['solid', 'stripe', 'check', 'print', 'other'] as const
+
+export const FORMALITIES = [1, 2, 3, 4, 5] as const
+
+export const WARMTHS = ['summer', 'mid', 'winter', 'all'] as const
+
 export const CATEGORY_LABEL: Record<Category, string> = {
   tshirt: 'T-shirt',
   shirt: 'Shirt',
@@ -29,6 +56,49 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   shoes: 'Shoes',
   belt: 'Belt',
   tie: 'Tie',
+}
+
+export const COLOR_LABEL: Record<Color, string> = {
+  black: 'Black',
+  charcoal: 'Charcoal',
+  grey: 'Grey',
+  light_grey: 'Light grey',
+  white: 'White',
+  cream: 'Cream',
+  navy: 'Navy',
+  blue: 'Blue',
+  light_blue: 'Light blue',
+  olive: 'Olive',
+  green: 'Green',
+  khaki: 'Khaki',
+  beige: 'Beige',
+  brown: 'Brown',
+  burgundy: 'Burgundy',
+  red: 'Red',
+  other: 'Other',
+}
+
+export const PATTERN_LABEL: Record<Pattern, string> = {
+  solid: 'Solid',
+  stripe: 'Stripe',
+  check: 'Check',
+  print: 'Print',
+  other: 'Other',
+}
+
+export const FORMALITY_LABEL: Record<Formality, string> = {
+  1: '1 Sporty',
+  2: '2 Relaxed',
+  3: '3 Casual',
+  4: '4 Smart',
+  5: '5 Suit',
+}
+
+export const WARMTH_LABEL: Record<Warmth, string> = {
+  summer: 'Summer',
+  mid: 'In between',
+  winter: 'Winter',
+  all: 'All year',
 }
 
 // A name is optional, so fall back to the category.

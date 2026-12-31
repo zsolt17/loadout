@@ -1,20 +1,40 @@
-import { rowToGarment } from './mappers'
+import type { NewGarment } from '../engine/types'
+import { garmentToRow, rowToGarment } from './mappers'
 
-it('maps a garment row to an app object', () => {
-  expect(
-    rowToGarment({
-      id: 'g1',
-      name: null,
-      category: 'shoes',
-      status: 'wash',
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-02T00:00:00Z',
-    })
-  ).toEqual({
+const garment: NewGarment = {
+  name: null,
+  category: 'shoes',
+  subcategory: 'chelsea boot',
+  colorMain: 'black',
+  colorSecondary: 'brown',
+  pattern: 'solid',
+  formality: 4,
+  warmth: 'all',
+  material: 'leather',
+  brand: null,
+  size: '43',
+  status: 'wishlist',
+  notes: 'resole',
+}
+const paths = { photo: 'u/g1/photo.jpg', cutout: null }
+
+it('writes a garment as a row', () => {
+  expect(garmentToRow('g1', garment, paths)).toMatchObject({
     id: 'g1',
-    name: null,
-    category: 'shoes',
-    status: 'wash',
+    color_main: 'black',
+    color_secondary: 'brown',
+    photo_path: 'u/g1/photo.jpg',
+    cutout_path: null,
+    status: 'wishlist',
+  })
+})
+
+it('reads the same garment back unchanged', () => {
+  const row = { ...garmentToRow('g1', garment, paths), created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' }
+  expect(rowToGarment(row, 'https://picture')).toEqual({
+    ...garment,
+    id: 'g1',
+    pictureUrl: 'https://picture',
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-02T00:00:00Z',
   })

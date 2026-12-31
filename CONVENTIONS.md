@@ -15,11 +15,14 @@ Node 22 or newer (`.nvmrc`).
 - Components are `PascalCase.tsx`. Styles are inline objects built from `theme.ts`; `global.css` holds
   only what inline styles cannot do.
 - Tests sit next to the code as `*.test.ts`.
+- Lists of allowed values live in `engine/garments.ts`. The database constraints and the Edge Function's
+  `tags.ts` repeat them, and tests fail when they differ. Change all three together.
 - User-facing load failures go through `describeLoadError()` in `engine/load-error.ts`.
 
 ## Writes
 The dev server uses the live database. Writes there are blocked unless `.env.local` has
-`VITE_ALLOW_DEV_WRITES=true`. **Every repository write calls `assertWritable()` first.**
+`VITE_ALLOW_DEV_WRITES=true`. **Every repository write and paid AI call
+calls `assertWritable()` first.**
 
 ## Shared origin
 - Prefix every localStorage key and cache name with `loadout`.
@@ -35,6 +38,13 @@ The dev server uses the live database. Writes there are blocked unless `.env.loc
 - Every table needs Row Level Security, policies and explicit grants in the same migration.
 - Before any `supabase db` command, check with `supabase projects list` that `loadout` is the linked one.
 - Apply with `supabase db push`, from the repo root.
+
+## Edge Function
+- Code: `supabase/functions/garment-intake/`. Model names, prices and the cap are in its `config.ts`.
+  Check the prices when changing a model.
+- It runs on Deno, so its imports need the `.ts` ending and packages are pinned in its `deno.json`.
+- Keys are Supabase secrets, `ANTHROPIC_API_KEY` and `FAL_KEY`. Never put them in an env file or a log.
+- Deploy with `supabase functions deploy garment-intake`, after checking the linked project.
 
 ## Public repo
 Never commit photos, passwords, a secret or `service_role` key, or any AI key. `.env.production` holds

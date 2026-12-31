@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getSessionUser, onAuthChange } from '../data/supabase'
 import type { SessionUser } from '../data/supabase'
-import { getGarments } from '../data/repository'
+import { PICTURE_LINK_SECONDS, getGarments } from '../data/repository'
 import { describeLoadError } from '../engine/load-error'
 import type { LoadError } from '../engine/load-error'
+import type { Garment } from '../engine/types'
+import { AddGarment } from './AddGarment'
 import { Auth } from './Auth'
 import { Outfits } from './Outfits'
 import { Settings } from './Settings'
@@ -48,16 +50,24 @@ export function App() {
       {session.status === 'checking' && <Loading />}
       {session.status === 'error' && <ErrorNotice error={session.error} onRetry={checkSession} />}
       {session.status === 'signedOut' && <Auth />}
-      {session.status === 'signedIn' && <SignedIn key={session.user.id} email={session.user.email} />}
+      {session.status === 'signedIn' && <SignedIn key={session.user.id} user={session.user} />}
     </>
   )
 }
 
 // Keyed by user id, so signing out drops everything that was loaded.
-function SignedIn({ email }: { email: string }) {
-  const [view, setView] = useState<View>('wardrobe')
+function SignedIn({ user }: { user: SessionUser }) {
+  const [view, setViewNow] = useState<View>('wardrobe')
   const [garments, setGarments] = useState<GarmentsState>({ status: 'loading' })
   const latestLoad = useRef(0)
+  const loadedAt = useRef(0)
+  const [unsaved, setUnsaved] = useState(false)
+
+  function setView(next: View) {
+    if (unsaved && next !== 'add' && !window.confirm('Discard this garment?')) return
+    setViewNow(next)
+    window.scrollTo(0, 0)
+  }
 
   const loadGarments = useCallback(async () => {
     const load = ++latestLoad.current
@@ -68,21 +78,42 @@ function SignedIn({ email }: { email: string }) {
     } catch (ex) {
       next = { status: 'error', error: describeLoadError(ex, navigator.onLine) }
     }
-    if (load === latestLoad.current) setGarments(next)
+    if (load !== latestLoad.current) return
+    if (next.status === 'ready') loadedAt.current = Date.now()
+    setGarments(next)
   }, [])
 
   useEffect(() => {
     void loadGarments()
   }, [loadGarments])
 
+  // An installed app can stay open for days, but its picture links expire.
+  useEffect(() => {
+    const refresh = () => {
+      const age = Date.now() - loadedAt.current
+      if (!document.hidden && loadedAt.current > 0 && age > PICTURE_LINK_SECONDS * 1000 * 0.8) void loadGarments()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [loadGarments])
+
+  const onSaved = (garment: Garment) => {
+    setUnsaved(false)
+    setGarments((g) => (g.status === 'ready' ? { status: 'ready', garments: [garment, ...g.garments] } : g))
+    if (garments.status !== 'ready') void loadGarments()
+  }
+
   return (
     <>
       <TopBar view={view} setView={setView} />
       <Page>
-        {view === 'wardrobe' && <Wardrobe state={garments} onRetry={loadGarments} />}
+        {view === 'wardrobe' && <Wardrobe state={garments} onRetry={loadGarments} onAdd={() => setView('add')} />}
+        {view === 'add' && (
+          <AddGarment userId={user.id} onDirtyChange={setUnsaved} onSaved={onSaved} onClose={() => setView('wardrobe')} />
+        )}
         {view === 'outfits' && <Outfits />}
         {view === 'suggest' && <Suggest />}
-        {view === 'settings' && <Settings email={email} />}
+        {view === 'settings' && <Settings email={user.email} />}
       </Page>
       <BottomNav view={view} setView={setView} />
     </>

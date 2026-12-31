@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getMonthlyAiSpend } from '../data/repository'
 import { signOut } from '../data/supabase'
+import { MONTHLY_CAP_USD } from '../engine/ai-spend'
 import { describeLoadError } from '../engine/load-error'
 import { C, btnSecondary, cardStyle } from './theme'
 
@@ -7,6 +9,17 @@ import { C, btnSecondary, cardStyle } from './theme'
 export function Settings({ email }: { email: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  const [spend, setSpend] = useState('…')
+
+  useEffect(() => {
+    let current = true
+    getMonthlyAiSpend().then(
+      (usd) => current && setSpend(`$${usd.toFixed(2)} of $${MONTHLY_CAP_USD}`),
+      () => current && setSpend('Could not load')
+    )
+    return () => void (current = false)
+  }, [])
 
   async function onSignOut() {
     setBusy(true)
@@ -23,6 +36,8 @@ export function Settings({ email }: { email: string }) {
     <section style={cardStyle}>
       <p style={{ color: C.muted, fontSize: 14 }}>Signed in as</p>
       <p style={{ overflowWrap: 'anywhere' }}>{email}</p>
+      <p style={{ color: C.muted, fontSize: 14, marginTop: 16 }}>AI spend this month</p>
+      <p>{spend}</p>
       <button onClick={onSignOut} disabled={busy} style={{ ...btnSecondary, width: '100%', marginTop: 16 }}>
         {busy ? 'Signing out…' : error ? 'Retry sign out' : 'Sign out'}
       </button>
