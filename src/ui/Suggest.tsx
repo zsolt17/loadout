@@ -191,7 +191,7 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
               ) : (
                 <>
                   <p style={{ color: C.muted, fontSize: 14 }}>
-                    Claude looks at your garments and puts three outfits together. About 5 cents each time.
+                    Claude looks at your garments and puts three outfits together. About 3 cents each time.
                   </p>
                   {stylist.askError?.key === key && <ErrorText>{stylist.askError.message}</ErrorText>}
                   <button style={btnPrimary} disabled={stylist.asking !== null} onClick={() => void stylist.ask(list, occasion, season)}>
