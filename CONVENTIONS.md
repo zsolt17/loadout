@@ -1,0 +1,41 @@
+# Loadout: Conventions
+
+How the code is written. The why is in `ARCHITECTURE.md`.
+
+## Commands
+Node 22 or newer (`.nvmrc`).
+- `npm run dev`, `npm run build`, `npm run preview`
+- `npm run typecheck`, `npm test`: CI runs both before building
+- `npm run gen-icons`: redraws `public/*.png` from `scripts/gen-icons.mjs`
+
+## Code
+- Only `src/data/` imports Supabase. `src/engine/` imports from neither `data/` nor `ui/`.
+- Repository functions return app objects and throw on error, with the HTTP `status` attached.
+- Database rows are snake_case, app objects camelCase. `mappers.ts` is the only boundary.
+- Components are `PascalCase.tsx`. Styles are inline objects built from `theme.ts`; `global.css` holds
+  only what inline styles cannot do.
+- Tests sit next to the code as `*.test.ts`.
+- User-facing load failures go through `describeLoadError()` in `engine/load-error.ts`.
+
+## Writes
+The dev server uses the live database. Writes there are blocked unless `.env.local` has
+`VITE_ALLOW_DEV_WRITES=true`. **Every repository write calls `assertWritable()` first.**
+
+## Shared origin
+- Prefix every localStorage key and cache name with `loadout`.
+- Never call `localStorage.clear()` or delete a cache this app did not create.
+
+## UI
+- Colours come from `C` in `theme.ts`. No gradients or decoration.
+- Inputs are at least 16px, or iOS zooms in on focus. Tap targets are at least 44px.
+- `TopBar` and `Page` own the safe-area padding; screens do not add their own.
+
+## Database changes
+- Files in `supabase/migrations/` are numbered and forward-only. Never edit an applied one.
+- Every table needs Row Level Security, policies and explicit grants in the same migration.
+- Before any `supabase db` command, check with `supabase projects list` that `loadout` is the linked one.
+- Apply with `supabase db push`, from the repo root.
+
+## Public repo
+Never commit photos, passwords, a secret or `service_role` key, or any AI key. `.env.production` holds
+only the project URL and the publishable key.

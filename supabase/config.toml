@@ -1,0 +1,5 @@
+# Local Supabase CLI config. The hosted project is chosen by `supabase link`.
+project_id = "loadout"
+
+[db]
+major_version = 17
