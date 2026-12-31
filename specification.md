@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-31: Layers by weather, shrinking outfit, category filters
+- Cold always has a jacket, and a light one goes over a pullover or hoodie. Mild has one layer: a light jacket
+  or a hoodie or sweater, no winter jacket. Warm has no jacket; only a suit is allowed. The stylist is told the same, and the score follows.
+- In the outfit builder the picture shrinks to 30% of the screen, score included, while scrolling down, and
+  grows back at the top.
+- The Outfits tab can be filtered by the five categories.
+
 ## 2026-12-31: Five categories, weather first
 - Daily / Casual, Smart casual / Office, Elevated / Evening, Formal, and Active / Utility replace the twelve
   occasions. Each card says what it covers, and the stylist is told the same.

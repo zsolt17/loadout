@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { deleteOutfit, saveOutfit } from '../data/repository'
 import { garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
@@ -99,9 +99,8 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
         Back
       </button>
       <fieldset disabled={busy !== null} style={{ border: 'none', minWidth: 0, display: 'grid', gap: 20 }}>
-        {/* Stays in view while the pieces below are being chosen. */}
-        <div style={{ position: 'sticky', top: 'calc(53px + env(safe-area-inset-top))', zIndex: 5, background: C.bg, paddingBottom: 8 }}>
-          <div style={{ height: '42dvh' }}>
+        <ShrinkingHeader full={showScore}>
+          <div style={{ flex: 1, minHeight: 0 }}>
             {empty ? (
               <div style={{ height: '100%', display: 'grid', placeContent: 'center', background: C.surface, borderRadius: 12, color: C.muted }}>
                 Choose your first piece below
@@ -125,7 +124,7 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
           {!empty && (
             <ScoreBar score={score} missing={missingSlots(worn)} open={showScore} onToggle={() => setShowScore((s) => !s)} />
           )}
-        </div>
+        </ShrinkingHeader>
 
         {SLOTS.map((slot) => (
           <SlotPicker
@@ -159,6 +158,37 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
         </div>
       </fieldset>
     </form>
+  )
+}
+
+// The outfit stays in view while the pieces below are being chosen. It gives up its
+// height to them as they scroll up, down to 30% of the screen, and takes it back.
+// The outer box keeps its size, so the page never jumps.
+function ShrinkingHeader({ full, children }: { full: boolean; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const fit = () => {
+      if (!outer.current?.parentElement || !inner.current) return
+      const scrolled = outer.current.getBoundingClientRect().top - outer.current.parentElement.getBoundingClientRect().top
+      inner.current.style.height = full ? '100%' : `max(30dvh, 100% - ${Math.max(0, scrolled)}px)`
+    }
+    fit()
+    window.addEventListener('scroll', fit, { passive: true })
+    window.addEventListener('resize', fit)
+    return () => {
+      window.removeEventListener('scroll', fit)
+      window.removeEventListener('resize', fit)
+    }
+  }, [full])
+
+  return (
+    <div ref={outer} style={{ position: 'sticky', top: 'calc(53px + env(safe-area-inset-top))', zIndex: 5, height: 'calc(42dvh + 60px)', pointerEvents: 'none' }}>
+      <div ref={inner} style={{ height: '100%', display: 'flex', flexDirection: 'column', background: C.bg, paddingBottom: 8, pointerEvents: 'auto' }}>
+        {children}
+      </div>
+    </div>
   )
 }
 

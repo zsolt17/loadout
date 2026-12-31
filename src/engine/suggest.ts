@@ -91,27 +91,34 @@ function repetition(pieces: Pieces, used: Map<string, number>): number {
 function candidates(garments: Garment[], occasion: Occasion, season: Season, seed: string): Candidate[] {
   const [min, max] = OCCASION_RULES[occasion].accepts
   // Pieces outside the dress code only when a slot has nothing else.
-  const choices = (...slots: Slot[]) => {
-    const available = slots.flatMap((slot) => choicesFor(slot, garments))
+  const choices = (slots: Slot[], allowed: (g: Garment) => boolean = () => true) => {
+    const available = slots.flatMap((slot) => choicesFor(slot, garments)).filter(allowed)
     const fitting = available.filter((g) => g.formality >= min && !tooFormal(g, max))
     const list = fitting.length > 0 ? fitting : available
     if (list.length <= MAX_PER_SLOT) return list
     return [...list].sort((a, b) => hash(seed + a.id) - hash(seed + b.id)).slice(0, MAX_PER_SLOT)
   }
   const orNone = (list: Garment[]) => [null, ...list]
-  const mids = season === 'warm' ? [null] : orNone(choices('mid'))
-  const outers = orNone(
-    // In summer a jacket is only for where it is expected.
-    choices('outer').filter((g) => season !== 'warm' || g.category === 'suit' || (min >= 4 && g.warmth !== 'winter'))
-  )
-  const tops = choices('top', 'base') // one or the other: layering them is his own touch
-  const shoeChoices = choices('shoes')
+  const mids = season === 'warm' ? [null] : orNone(choices(['mid']))
+  const outers = orNone(choices(['outer'], (g) => g.category === 'suit' || season === 'cold' || (season === 'mild' && g.warmth !== 'winter')))
+  const hasMid = mids.length > 1
+  const hasOuter = outers.length > 1
+  // Cold: always a jacket, a light one over something warm. Mild: a light jacket or
+  // a pullover, not both. What he does not own cannot be asked for.
+  const layered = (outer: Garment | null, mid: Garment | null) => {
+    const suit = outer?.category === 'suit'
+    if (season === 'cold') return hasOuter ? outer !== null && (suit || outer.warmth === 'winter' || mid !== null || !hasMid) : mid !== null
+    if (season === 'mild') return (outer === null) !== (mid === null) || (!hasMid && !hasOuter)
+    return true
+  }
+  const tops = choices(['top', 'base']) // one or the other: layering them is his own touch
+  const shoeChoices = choices(['shoes'])
   const found: Candidate[] = []
 
   for (const outer of outers) {
-    const bottoms = outer?.category === 'suit' ? [null] : choices('bottom')
+    const bottoms = outer?.category === 'suit' ? [null] : choices(['bottom'])
     for (const mid of mids) {
-      if (season === 'cold' && !mid && !outer) continue
+      if (!layered(outer, mid)) continue
       for (const top of tops.length > 0 ? tops : [null]) {
         for (const bottom of bottoms) {
           for (const shoes of shoeChoices) {

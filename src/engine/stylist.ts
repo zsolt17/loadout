@@ -84,6 +84,13 @@ export interface Request {
 
 const MAX_EXAMPLES = 12
 
+// His own rules for layers, the same as in suggest.ts.
+const LAYERS: Record<Season, string> = {
+  cold: 'Every outfit must include a jacket. Under a light jacket or blazer he also wears a pullover or hoodie.',
+  mild: 'One extra layer: either a light jacket or a hoodie or sweater, a heavy one is fine. No winter jackets.',
+  warm: 'No jackets at all, no blazer either. Only a suit is allowed, for a formal occasion.',
+}
+
 // Everything the stylist needs to know, as text. `list` must be in numbered order.
 export function buildBrief(list: Garment[], { occasion, season, profile, seen }: Request): string {
   const number = new Map(list.map((g, i) => [g.id, i + 1]))
@@ -112,7 +119,7 @@ export function buildBrief(list: Garment[], { occasion, season, profile, seen }:
     ...(profile.notes.trim() ? [`In his own words: ${profile.notes.trim()}`] : []),
   ]
   return [
-    `Occasion: ${OCCASION_LABEL[occasion]} (${OCCASION_EXAMPLES[occasion]})\nWeather: ${season}`,
+    `Occasion: ${OCCASION_LABEL[occasion]} (${OCCASION_EXAMPLES[occasion]})\nWeather: ${season}. ${LAYERS[season]}`,
     `Wardrobe\n${list.map(describe).join('\n')}`,
     ...lines('His style', style ?? []),
     ...lines('Outfits he liked', outfits(profile?.liked ?? [])),

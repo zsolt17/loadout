@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { getOutfits } from '../data/repository'
 import { describeLoadError } from '../engine/load-error'
 import type { LoadError } from '../engine/load-error'
-import { OCCASION_LABEL, outfitTitle, wearing } from '../engine/outfits'
-import type { Outfit } from '../engine/outfits'
+import { OCCASIONS, OCCASION_LABEL, OCCASION_SHORT, outfitTitle, wearing } from '../engine/outfits'
+import type { Occasion, Outfit } from '../engine/outfits'
 import { scoreOutfit, seasonOf } from '../engine/score'
 import { FlatLay } from './FlatLay'
 import { OutfitBuilder } from './OutfitBuilder'
 import type { GarmentsState } from './Wardrobe'
-import { ErrorNotice, Loading, Placeholder } from './components'
+import { Chips, ErrorNotice, Loading, Placeholder } from './components'
 import { C, btnPrimary } from './theme'
 
 type OutfitsState = { status: 'loading' } | { status: 'error'; error: LoadError } | { status: 'ready'; outfits: Outfit[] }
@@ -22,6 +22,7 @@ interface Props {
 
 export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: Props) {
   const [state, setState] = useState<OutfitsState>({ status: 'loading' })
+  const [filter, setFilter] = useState<Occasion | null>(null)
   const [building, setBuilding] = useState<{ saved: Outfit | null } | null>(null)
 
   const load = useCallback(async () => {
@@ -55,9 +56,11 @@ export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: P
         garments={garments.garments}
         saved={building.saved}
         onDirtyChange={onDirtyChange}
-        onSaved={(outfit) =>
+        onSaved={(outfit) => {
+          // What was just saved should be in sight.
+          if (filter !== null && outfit.occasion !== filter) setFilter(null)
           close(building.saved ? state.outfits.map((o) => (o.id === outfit.id ? outfit : o)) : [outfit, ...others])
-        }
+        }}
         onDeleted={() => close(others)}
         onClose={() => {
           if (!unsaved || window.confirm('Discard your changes?')) setBuilding(null)
@@ -66,14 +69,26 @@ export function Outfits({ garments, onRetryGarments, unsaved, onDirtyChange }: P
     )
   }
 
+  const shown = state.outfits.filter((o) => filter === null || o.occasion === filter)
+  const chips = [
+    { key: null, label: 'All', n: state.outfits.length },
+    ...OCCASIONS.map((o) => ({ key: o, label: OCCASION_SHORT[o], n: state.outfits.filter((x) => x.occasion === o).length })),
+  ]
+
   return (
     <>
       <button style={{ ...btnPrimary, width: '100%', marginBottom: 16 }} onClick={() => setBuilding({ saved: null })}>
         Build outfit
       </button>
       {state.outfits.length === 0 && <Placeholder>No saved outfits yet</Placeholder>}
+      {state.outfits.length > 0 && (
+        <div style={{ display: 'flex', margin: '0 -16px 16px', padding: '0 16px' }}>
+          <Chips label="Category" chips={chips} value={filter} onChange={setFilter} />
+        </div>
+      )}
+      {filter && state.outfits.length > 0 && shown.length === 0 && <Placeholder>No saved outfits for {OCCASION_LABEL[filter]} yet</Placeholder>}
       <ul style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 14 }}>
-        {state.outfits.map((outfit) => {
+        {shown.map((outfit) => {
           const worn = wearing(outfit.pieces, garments.garments)
           const score = scoreOutfit(worn, outfit.occasion, seasonOf(new Date()))
           return (

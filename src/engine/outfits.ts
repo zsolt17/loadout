@@ -54,6 +54,15 @@ export const OCCASION_LABEL: Record<Occasion, string> = {
   workout: 'Active / Utility',
 }
 
+// Where there is little room.
+export const OCCASION_SHORT: Record<Occasion, string> = {
+  casual: 'Casual',
+  office: 'Office',
+  evening: 'Evening',
+  formal: 'Formal',
+  workout: 'Active',
+}
+
 export const OCCASION_EXAMPLES: Record<Occasion, string> = {
   casual: 'Errands, coffee, weekend walks, relaxed hangouts',
   office: 'Day-to-day work, team meetings, casual dinners, city breaks',

@@ -75,6 +75,29 @@ it('dresses for the weather', () => {
   expect(suggestOutfits(wardrobe, 'office', 'warm', 'd', 9).every((s) => !s.pieces.mid)).toBe(true)
 })
 
+describe('layers', () => {
+  const parka = make('parka', 'jacket', 'black', 3, { warmth: 'winter' })
+  const blazer = make('blazer', 'jacket', 'grey', 4, { warmth: 'mid' })
+  const layers = (season: 'cold' | 'mild' | 'warm', extra = [parka, blazer]) =>
+    (['casual', 'office', 'evening', 'formal'] as const).flatMap((o) => suggestOutfits([...wardrobe, ...extra], o, season, 'd', 9)).map((s) => s.pieces)
+  it('cold: always a jacket, a light one over a pullover', () => {
+    const all = layers('cold')
+    expect(all.length).toBeGreaterThan(9)
+    expect(all.every((p) => p.outer === 'parka' || (p.outer === 'blazer' && p.mid))).toBe(true)
+  })
+  it('mild: a light jacket or a pullover, never a winter jacket', () => {
+    const all = layers('mild')
+    expect(all.every((p) => (p.outer === 'blazer') !== (p.mid !== null) && p.outer !== 'parka')).toBe(true)
+    expect(new Set(all.map((p) => p.outer)).size).toBe(2)
+  })
+  it('warm: no jacket and no pullover, also when formal', () => {
+    const all = layers('warm')
+    expect(all.length).toBeGreaterThan(9)
+    expect(all.every((p) => !p.outer && !p.mid)).toBe(true)
+  })
+  it('still suggests something without a jacket to wear', () => expect(layers('cold', []).every((p) => p.mid)).toBe(true))
+})
+
 it('matches the belt to the shoes', () => {
   for (const s of suggestOutfits(wardrobe, 'office', 'cold', 'day', 9)) {
     expect(s.pieces.belt).toBe(s.pieces.shoes === 'black boots' ? 'black belt' : 'brown belt')

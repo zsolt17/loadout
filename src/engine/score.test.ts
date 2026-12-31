@@ -144,11 +144,19 @@ describe('season', () => {
   })
   it('allows a summer T-shirt in winter under a layer', () => {
     expect(points([tee, jeans, boots], null, 'cold')?.[3]).toBe(0)
-    expect(points([tee, pullover, chino, boots], null, 'cold')?.[3]).toBe(1)
+    expect(points([tee, pullover, olive, chino, boots], null, 'cold')?.[3]).toBe(1)
   })
   it('minds winter pieces and extra layers when it is warm', () => {
     expect(points([tee, pullover, chino, boots], null, 'warm')?.[3]).toBe(0)
     expect(points([tee, chino, boots], null, 'warm')?.[3]).toBe(1)
+    expect(reasons([tee, olive, chino, boots], null, 'warm')).toContain('needs no jacket')
+  })
+  it('wants a jacket in the cold, and something warm under a light one', () => {
+    const parka = make('parka', 'jacket', 'black', 3, { warmth: 'winter' })
+    expect(reasons([tee, pullover, chino, boots], null, 'cold')).toContain('calls for a jacket')
+    expect(reasons([tee, olive, chino, boots], null, 'cold')).toContain('Needs a pullover under it in the cold: olive jacket')
+    expect(points([tee, parka, chino, boots], null, 'cold')?.[3]).toBe(1)
+    expect(points([tee, parka, chino, boots], null, 'mild')?.[3]).toBe(0)
   })
 })
 
@@ -160,8 +168,8 @@ describe('suggestions', () => {
     expect(swapText(swap!)).toBe('Swap sneakers for oxfords')
   })
   it('adds a layer in the cold and leaves one out in summer', () => {
-    const all = [tee, pullover, chino, boots]
-    expect(swapText(bestSwap(dress(tee, chino, boots), all, 'office', 'cold')!)).toBe('Add grey pullover')
+    const all = [tee, pullover, olive, chino, boots]
+    expect(swapText(bestSwap(dress(tee, pullover, chino, boots), all, 'office', 'cold')!)).toBe('Add olive jacket')
     expect(swapText(bestSwap(dress(tee, pullover, chino, boots), all, 'office', 'warm')!)).toBe('Leave out grey pullover')
   })
   it('has nothing to add to a 10', () => {

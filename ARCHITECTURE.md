@@ -64,6 +64,7 @@ touching anything the user already changed.
   at most one special wish, such as a suit.
 - **Quick suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks
   good ones that repeat few garments. The date is the seed: the same all day, different tomorrow.
+  Layers follow his rules: a jacket when cold, one light layer when mild, no jacket when warm.
   The style profile adds or takes at most 2 points, so taste chooses between good outfits only.
 - **The stylist sees the wardrobe as numbered picture sheets.** Drawn on the phone, 30 garments a sheet, which
   costs far less than one picture each. Claude answers with numbers, and `engine/stylist.ts` drops any

@@ -6,7 +6,7 @@ import type { Category, Garment } from '../engine/types'
 import { NO_FILTERS, categoriesIn, colorsIn, filterGarments } from '../engine/wardrobe'
 import type { Filters } from '../engine/wardrobe'
 import { Choice } from './GarmentFields'
-import { Center, ErrorNotice, Loading, Placeholder } from './components'
+import { Center, Chips, ErrorNotice, Loading, Placeholder } from './components'
 import { C, SWATCH, btnPrimary, btnSecondary, cardStyle, cutoutStyle } from './theme'
 
 export type GarmentsState =
@@ -165,34 +165,7 @@ function TypeChips({ garments, value, onChange }: {
     { key: null, label: 'All', n: garments.length },
     ...categoriesIn(garments).map((c) => ({ key: c, label: CATEGORY_GROUP[c], n: count(c) })),
   ]
-  return (
-    <div role="group" aria-label="Type" className="chips" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto' }}>
-      {chips.map(({ key, label, n }) => {
-        const selected = key === value
-        return (
-          <button
-            key={label}
-            aria-pressed={selected}
-            onClick={() => {
-              onChange(key)
-              window.scrollTo(0, 0)
-            }}
-            style={{
-              ...btnSecondary,
-              flexShrink: 0,
-              padding: '0 14px',
-              borderRadius: 22,
-              fontSize: 15,
-              fontWeight: 500,
-              ...(selected && { background: C.olive, color: C.onOlive, border: `1px solid ${C.olive}` }),
-            }}
-          >
-            {label} <span style={{ opacity: 0.7 }}>{n}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
+  return <Chips label="Type" chips={chips} value={value} onChange={onChange} />
 }
 
 function Tile({ garment, onOpen }: { garment: Garment; onOpen: () => void }) {

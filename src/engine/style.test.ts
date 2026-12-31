@@ -59,8 +59,9 @@ describe('taste', () => {
     expect(taste('bold')).toBeGreaterThan(taste('quiet'))
   })
   it('changes what is suggested first', () => {
+    const jackets = [...wardrobe, make('navy jacket', 'jacket', 'navy', 3)]
     const first = (styles: ('classic' | 'rugged')[]) =>
-      suggestOutfits(wardrobe, 'casual', 'mild', 'd', 1, tasteFrom({ ...NO_STYLE, styles }, wardrobe))[0].pieces
+      suggestOutfits(jackets, 'casual', 'mild', 'd', 1, tasteFrom({ ...NO_STYLE, styles }, jackets))[0].pieces
     expect(idsOf(first(['rugged'])).some((id) => /olive|field/.test(id))).toBe(true)
     expect(idsOf(first(['classic'])).some((id) => /olive|field/.test(id))).toBe(false)
   })
@@ -101,7 +102,7 @@ describe('stylist', () => {
   it('describes the wardrobe, the style and past outfits by number', () => {
     const profile = { ...NO_STYLE, styles: ['rugged' as const], notes: 'No ties', liked: [['white tee', 'blue jeans'], ['gone', 'white tee']] }
     const brief = buildBrief(list, { occasion: 'evening', season: 'cold', profile, seen: [['black tee', 'grey jeans']] })
-    expect(brief).toContain('Occasion: Elevated / Evening (Nice dinners, drinks, higher-stakes meetings)\nWeather: cold')
+    expect(brief).toContain('Occasion: Elevated / Evening (Nice dinners, drinks, higher-stakes meetings)\nWeather: cold. Every outfit must include a jacket.')
     expect(brief).toContain(`${n('field jacket')}. field jacket | jacket | olive | formality 3 of 5`)
     expect(brief).toContain('In his own words: No ties')
     expect(brief).toContain(`Outfits he liked\n- ${n('white tee')} + ${n('blue jeans')}\n\n`)

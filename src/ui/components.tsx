@@ -51,6 +51,43 @@ export function ErrorNotice({ error, onRetry }: { error: LoadError; onRetry: () 
   )
 }
 
+// A row to choose one filter from, scrolling sideways when it is too long.
+export function Chips<T extends string>({ label, chips, value, onChange }: {
+  label: string
+  chips: { key: T | null; label: string; n: number }[]
+  value: T | null
+  onChange: (value: T | null) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="chips" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto' }}>
+      {chips.map(({ key, label, n }) => {
+        const selected = key === value
+        return (
+          <button
+            key={label}
+            aria-pressed={selected}
+            onClick={() => {
+              onChange(key)
+              window.scrollTo(0, 0)
+            }}
+            style={{
+              ...btnSecondary,
+              flexShrink: 0,
+              padding: '0 14px',
+              borderRadius: 22,
+              fontSize: 15,
+              fontWeight: 500,
+              ...(selected && { background: C.olive, color: C.onOlive, border: `1px solid ${C.olive}` }),
+            }}
+          >
+            {label} <span style={{ opacity: 0.7 }}>{n}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function UpdateNotice() {
   if (!useUpdateReady()) return null
   return (

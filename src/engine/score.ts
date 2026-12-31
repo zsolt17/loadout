@@ -200,15 +200,17 @@ function seasonPart(worn: Wearing, season: Season): Result {
     list.flatMap((g) => (g?.warmth === warmth ? [garmentTitle(g)] : [])).join(', ')
   const problems: string[] = []
   if (season === 'cold') {
-    if (!worn.mid && !worn.outer) problems.push('Cold weather needs a pullover or jacket')
+    if (!worn.outer) problems.push('Cold weather calls for a jacket')
+    else if (worn.outer.warmth !== 'winter' && !wearsSuit(worn) && !worn.mid) problems.push(`Needs a pullover under it in the cold: ${garmentTitle(worn.outer)}`)
     const light = titles([worn.outer, worn.mid, worn.bottom, worn.shoes], 'summer')
     if (light) problems.push(`Too light for cold weather: ${light}`)
   } else if (season === 'warm') {
     const heavy = titles(wornList(worn), 'winter')
     if (heavy) problems.push(`Too warm for summer: ${heavy}`)
+    else if (worn.outer && !wearsSuit(worn)) problems.push('Warm weather needs no jacket')
     else if (worn.mid && worn.outer) problems.push('One layer too many for warm weather')
-  } else if (worn.mid?.warmth === 'winter' && worn.outer?.warmth === 'winter') {
-    problems.push('Two winter layers are too much for mild weather')
+  } else if (worn.outer?.warmth === 'winter') {
+    problems.push(`Too warm for mild weather: ${garmentTitle(worn.outer)}`)
   }
   return result('Season', 1, problems.length, problems, `Right for ${season} weather`)
 }
