@@ -1,6 +1,6 @@
 import { outfitKey, wearing } from './outfits'
 import { scoreOutfit } from './score'
-import { GOOD_SCORE, suggestOutfits, unavailable } from './suggest'
+import { GOOD_SCORE, startFor, suggestOutfits, unavailable } from './suggest'
 import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
@@ -123,6 +123,41 @@ it('says what is not available, and suggests nothing bad', () => {
   expect(suggestOutfits([], 'office', 'cold', 'd', 3)).toEqual([])
   const sporty = wardrobe.filter((g) => g.category !== 'shoes' || g.id === 'runners')
   expect(suggestOutfits(sporty, 'office', 'cold', 'd', 3)).toEqual([])
+})
+
+describe('around one garment', () => {
+  const parka = make('parka', 'jacket', 'black', 3, { warmth: 'winter' })
+  const blazer = make('blazer', 'jacket', 'grey', 4, { warmth: 'mid' })
+  const joggers = make('joggers', 'sweatpants', 'grey', 1)
+  const all = [...wardrobe, parka, blazer, joggers, suit, tie]
+  const get = (id: string) => all.find((g) => g.id === id)!
+  const around = (id: string, season: 'cold' | 'mild' | 'warm' = 'cold') => suggestOutfits(all, 'office', season, 'd', 6, null, get(id))
+  it.each(['white tee', 'white shirt', 'grey pullover', 'parka', 'blue jeans', 'black boots', 'brown belt'])('%s is in every outfit', (id) => {
+    const list = around(id)
+    expect(list.length).toBeGreaterThan(2)
+    for (const s of list) {
+      expect(Object.values(s.pieces)).toContain(id)
+      expect(scoreOutfit(wearing(s.pieces, all), 'office', 'cold')?.total).toBe(s.total)
+    }
+  })
+  it('keeps the rules for layers and never doubles pants with a suit', () => {
+    expect(around('parka', 'mild')).toEqual([])
+    expect(around('grey pullover', 'warm')).toEqual([])
+    expect(around('blazer').every((s) => s.pieces.mid)).toBe(true)
+    expect(around('blue jeans').every((s) => s.pieces.outer !== 'suit')).toBe(true)
+  })
+  it('a tie comes with a shirt', () => {
+    const list = suggestOutfits(all, 'evening', 'cold', 'd', 6, null, tie)
+    expect(list.length).toBeGreaterThan(0)
+    expect(list.every((s) => s.pieces.tie === 'tie' && s.pieces.top === 'white shirt')).toBe(true)
+  })
+  it('starts with the weather of today when it can, and a fitting occasion', () => {
+    expect(startFor(get('white tee'), all, 'warm')).toEqual({ occasion: 'casual', season: 'warm' })
+    expect(startFor(parka, all, 'warm')?.season).toBe('cold')
+    expect(startFor(get('grey pullover'), all, 'warm')?.season).toBe('mild')
+    expect(startFor(joggers, all, 'cold')?.occasion).toBe('workout')
+    expect(startFor(get('white tee'), [get('white tee')], 'cold')).toBeNull()
+  })
 })
 
 describe('variety', () => {

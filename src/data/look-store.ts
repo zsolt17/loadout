@@ -1,21 +1,21 @@
 // The stylist's outfits, kept on this device so a paid answer survives closing the app.
-import { parseLooksByKey } from '../engine/stylist'
-import type { LooksByKey } from '../engine/stylist'
+import { parseSearches } from '../engine/stylist'
+import type { Search } from '../engine/stylist'
 
 const keyFor = (userId: string) => `loadout-looks-${userId}`
 
-export function loadLooks(userId: string): LooksByKey {
+export function loadSearches(userId: string): Search[] {
   try {
-    return parseLooksByKey(JSON.parse(localStorage.getItem(keyFor(userId)) ?? 'null'))
+    return parseSearches(JSON.parse(localStorage.getItem(keyFor(userId)) ?? 'null'))
   } catch {
-    return {}
+    return []
   }
 }
 
 // Without storage the outfits still last until the app closes, so failing is fine.
-export function storeLooks(userId: string, looks: LooksByKey): void {
+export function storeSearches(userId: string, searches: Search[]): void {
   try {
-    localStorage.setItem(keyFor(userId), JSON.stringify(looks))
+    localStorage.setItem(keyFor(userId), JSON.stringify(searches))
   } catch (ex) {
     console.warn('The outfits could not be kept on this device', ex)
   }

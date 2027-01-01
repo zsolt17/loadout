@@ -17,11 +17,12 @@ interface Props {
   prettify: Prettify
   onDirtyChange: (dirty: boolean) => void
   onChanged: (change: Partial<Garment>) => void
+  onOutfits: () => void // outfits around this garment
   onDeleted: () => void
   onClose: () => void
 }
 
-export function GarmentDetail({ garment, userId, prettify, onDirtyChange, onChanged, onDeleted, onClose }: Props) {
+export function GarmentDetail({ garment, userId, prettify, onDirtyChange, onChanged, onOutfits, onDeleted, onClose }: Props) {
   const [draft, setDraft] = useState(() => draftFromGarment(garment))
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [error, setError] = useState('')
@@ -72,6 +73,9 @@ export function GarmentDetail({ garment, userId, prettify, onDirtyChange, onChan
       {/* One switch for every control while a change is being saved. */}
       <fieldset disabled={busy !== null} style={{ border: 'none', minWidth: 0, display: 'grid', gap: 20 }}>
         <PrettifyPanel garment={garment} userId={userId} prettify={prettify} onChanged={onChanged} />
+        <button type="button" style={btnSecondary} onClick={onOutfits}>
+          Outfits with this garment
+        </button>
         <GarmentFields draft={draft} set={set} expanded />
         <div style={{ display: 'grid', gap: 12 }}>
           {error && <ErrorText>{error}</ErrorText>}

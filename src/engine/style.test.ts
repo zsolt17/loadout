@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { LOOKS_SCHEMA, parseLooks } from '../../supabase/functions/garment-intake/stylist.ts'
 import { NO_PIECES } from './outfits'
 import { NO_STYLE, QUIZ_LENGTH, answerPair, idsOf, opinionOf, parseProfile, quizPair, remember, tasteFrom, tookQuiz } from './style'
-import { addLooks, buildBrief, numbered, parseLooksByKey, removeLook, toLooks, wearableLooks } from './stylist'
+import { addSearch, buildBrief, numbered, parseSearches, removeLook, removeSearch, replaceLooks, toLooks, wearableLooks } from './stylist'
+import type { Search } from './stylist'
 import { suggestOutfits } from './suggest'
 import type { Category, Color, Formality, Garment } from './types'
 
@@ -125,24 +126,35 @@ describe('stylist', () => {
     expect(rest).toEqual([])
     expect(toLooks([look], list, [first.pieces])).toEqual([])
   })
-  it('keeps looks through storage, newest first, and drops what is broken', () => {
-    const [a] = toLooks([raw('white tee', 'blue jeans', 'black boots')], list)
-    const [b] = toLooks([raw('black tee', 'blue jeans', 'black boots')], list)
-    const kept = addLooks(addLooks({}, 'evening cold', [a]), 'evening cold', [b])
-    expect(parseLooksByKey(JSON.parse(JSON.stringify(kept)))).toEqual({ 'evening cold': [b, a] })
-    expect(removeLook(kept, 'evening cold', b)).toEqual({ 'evening cold': [a] })
-    expect(wearableLooks([a, b], list.filter((g) => g.id !== 'black tee'))).toEqual([a])
-    expect(parseLooksByKey({ 'office mild': [null, { ...a, pieces: {} }, { ...a, why: 1 }, a], 'casual warm': 3, x: [a] })).toEqual({ 'office mild': [a] })
-    for (const bad of [null, [], 'x', 4]) expect(parseLooksByKey(bad)).toEqual({})
-  })
-  it('moves looks of an earlier occasion to where it belongs now', () => {
+  describe('searches', () => {
     const [a, b] = toLooks([raw('white tee', 'blue jeans', 'black boots'), raw('black tee', 'blue jeans', 'black boots')], list)
-    expect(parseLooksByKey({ 'evening cold': [a], 'date cold': [a, b], 'wedding mild': [b] })).toEqual({ 'evening cold': [a, b], 'formal mild': [b] })
-  })
-  it('does not keep looks without end', () => {
-    const look = (name: string) => ({ name, why: '', tip: '', pieces: NO_PIECES })
-    const all = [...Array(20).keys()].reduce((k, n) => addLooks(k, 'k', [look(`${n}`)]), {} as ReturnType<typeof addLooks>)
-    expect([all.k.length, all.k[0].name]).toEqual([15, '19'])
+    const search = (id: string, looks = [a]): Search => ({ id, occasion: 'evening', season: 'cold', at: 1, looks })
+    it('survive storage, newest first, without what is broken', () => {
+      const kept = addSearch(addSearch([], search('1')), search('2', [b, a]))
+      expect(kept.map((s) => s.id)).toEqual(['2', '1'])
+      expect(parseSearches(JSON.parse(JSON.stringify(kept)))).toEqual(kept)
+      const broken = [null, 3, { ...search('x'), season: 'wet' }, { ...search('y'), looks: [] }, { ...search('z'), id: 7 }]
+      expect(parseSearches([...broken, { ...search('ok'), looks: [null, { ...a, pieces: {} }, { ...a, why: 1 }, a] }])).toEqual([search('ok')])
+      for (const bad of [null, [], {}, 'x', 4]) expect(parseSearches(bad)).toEqual([])
+    })
+    it('are made from the outfits of earlier versions, old occasions included', () => {
+      expect(parseSearches({ 'evening cold': [a], 'wedding mild': [b], x: [a], 'casual warm': 3 })).toEqual([
+        { id: 'evening cold', occasion: 'evening', season: 'cold', at: null, looks: [a] },
+        { id: 'wedding mild', occasion: 'formal', season: 'mild', at: null, looks: [b] },
+      ])
+    })
+    it('can be answered again in place, or removed in part or whole', () => {
+      const all = [search('1', [a, b]), search('2')]
+      expect(replaceLooks(all, '2', [b], 9)).toEqual([all[0], { ...search('2', [b]), at: 9 }])
+      expect(removeLook(all, '1', a)).toEqual([search('1', [b]), all[1]])
+      expect(removeLook(all, '2', a)).toEqual([all[0]])
+      expect(removeSearch(all, '1')).toEqual([all[1]])
+      expect(wearableLooks([a, b], list.filter((g) => g.id !== 'black tee'))).toEqual([a])
+    })
+    it('are not kept without end', () => {
+      const all = [...Array(30).keys()].reduce((k, n) => addSearch(k, search(`${n}`)), [] as Search[])
+      expect([all.length, all[0].id]).toEqual([20, '29'])
+    })
   })
   it('a suit needs no pants', () => {
     expect(toLooks([raw('suit', 'white shirt', 'khaki chino', 'black boots')], list)[0].pieces).toMatchObject({ outer: 'suit', bottom: null })

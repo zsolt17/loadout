@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadLooks, storeLooks } from '../data/look-store'
+import { loadSearches, storeSearches } from '../data/look-store'
 import { askStylist, getStyleProfile, saveStyleProfile } from '../data/repository'
 import { describeLoadError } from '../engine/load-error'
 import type { Occasion } from '../engine/outfits'
 import type { Season } from '../engine/score'
 import { idsOf } from '../engine/style'
 import type { StyleProfile } from '../engine/style'
-import { addLooks, buildBrief, lookKey, numbered, removeLook, toLooks, wearableLooks } from '../engine/stylist'
-import type { Look } from '../engine/stylist'
+import { addSearch, buildBrief, numbered, removeLook, removeSearch, replaceLooks, toLooks, wearableLooks } from '../engine/stylist'
+import type { Look, Search } from '../engine/stylist'
 import type { Garment } from '../engine/types'
 import { wardrobeSheets } from './sheets'
 
@@ -19,11 +19,13 @@ export function useStylist(userId: string) {
   // undefined until loaded: nothing may be saved over a profile not seen yet.
   const [profile, setProfile] = useState<StyleProfile | null | undefined>(undefined)
   const [profileError, setProfileError] = useState('')
-  const [looks, setLooks] = useState(() => loadLooks(userId))
+  const [searches, setSearches] = useState(() => loadSearches(userId))
+  const [openSearch, setOpenSearch] = useState<string | null>(null)
+  // The search being answered again, or 'new'.
   const [asking, setAsking] = useState<string | null>(null)
-  const [askError, setAskError] = useState<{ key: string; message: string } | null>(null)
+  const [askError, setAskError] = useState<{ about: string; message: string } | null>(null)
 
-  useEffect(() => storeLooks(userId, looks), [userId, looks])
+  useEffect(() => storeSearches(userId, searches), [userId, searches])
 
   const load = useCallback(async () => {
     setProfileError('')
@@ -61,26 +63,31 @@ export function useStylist(userId: string) {
     }
   }
 
-  async function ask(garments: Garment[], occasion: Occasion, season: Season) {
+  // With `again`, the answer takes the place of that search's outfits, once it has arrived.
+  async function ask(garments: Garment[], occasion: Occasion, season: Season, again?: Search) {
     if (asking) return
-    const key = lookKey(occasion, season)
-    setAsking(key)
+    const about = again?.id ?? 'new'
+    setAsking(about)
     setAskError(null)
     try {
       if (!navigator.onLine) throw new Error('You are offline.')
       const list = numbered(garments)
-      const seen = wearableLooks(looks[key] ?? [], garments).map((l) => l.pieces)
+      const before = searches.filter((s) => s.occasion === occasion && s.season === season).flatMap((s) => s.looks)
+      const seen = wearableLooks(before, garments).map((l) => l.pieces)
       const brief = buildBrief(list, { occasion, season, profile: profile ?? null, seen: seen.map(idsOf) })
       const answer = toLooks(await askStylist(brief, await wardrobeSheets(list)), list, seen)
       if (answer.length === 0) throw new Error('The stylist had no new outfit to offer. You can try again.')
-      setLooks((all) => addLooks(all, key, answer))
+      const id = again?.id ?? crypto.randomUUID()
+      const at = Date.now()
+      setSearches((all) => (again ? replaceLooks(all, id, answer, at) : addSearch(all, { id, occasion, season, at, looks: answer })))
+      setOpenSearch(id)
     } catch (ex) {
-      setAskError({ key, message: ex instanceof Error ? ex.message : 'The stylist could not be reached.' })
+      setAskError({ about, message: ex instanceof Error ? ex.message : 'The stylist could not be reached.' })
     }
     setAsking(null)
   }
 
-  const remove = (key: string, look: Look) => setLooks((all) => removeLook(all, key, look))
+  const remove = (id: string, look?: Look) => setSearches((all) => (look ? removeLook(all, id, look) : removeSearch(all, id)))
 
-  return { profile, profileError, load, save, looks, asking, askError, ask, remove }
+  return { profile, profileError, load, save, searches, openSearch, setOpenSearch, asking, askError, ask, remove }
 }

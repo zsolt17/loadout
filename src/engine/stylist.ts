@@ -15,22 +15,29 @@ export interface Look {
   pieces: Pieces
 }
 
-// Per occasion and weather, newest first.
-export type LooksByKey = Record<string, Look[]>
+// One question to the stylist, with its answer. Newest first in a list.
+export interface Search {
+  id: string
+  occasion: Occasion
+  season: Season
+  at: number | null // null for outfits from before searches were kept
+  looks: Look[]
+}
 
-export const lookKey = (occasion: Occasion, season: Season) => `${occasion} ${season}`
+const MAX_SEARCHES = 20
 
-const MAX_KEPT = 15
+export const addSearch = (all: Search[], search: Search): Search[] => [search, ...all].slice(0, MAX_SEARCHES)
 
-export const addLooks = (all: LooksByKey, key: string, looks: Look[]): LooksByKey => ({
-  ...all,
-  [key]: [...looks, ...(all[key] ?? [])].slice(0, MAX_KEPT),
-})
+export const replaceLooks = (all: Search[], id: string, looks: Look[], at: number): Search[] =>
+  all.map((s) => (s.id === id ? { ...s, looks, at } : s))
 
-export const removeLook = (all: LooksByKey, key: string, look: Look): LooksByKey => ({
-  ...all,
-  [key]: (all[key] ?? []).filter((l) => outfitKey(l.pieces) !== outfitKey(look.pieces)),
-})
+export const removeSearch = (all: Search[], id: string): Search[] => all.filter((s) => s.id !== id)
+
+// A search without outfits has nothing left to show.
+export const removeLook = (all: Search[], id: string, look: Look): Search[] =>
+  all
+    .map((s) => (s.id === id ? { ...s, looks: s.looks.filter((l) => outfitKey(l.pieces) !== outfitKey(look.pieces)) } : s))
+    .filter((s) => s.looks.length > 0)
 
 // Leaves out looks with a garment that is no longer in the wardrobe.
 export function wearableLooks(looks: Look[], garments: Garment[]): Look[] {
@@ -38,27 +45,35 @@ export function wearableLooks(looks: Look[], garments: Garment[]): Look[] {
   return looks.filter((l) => SLOTS.every((slot) => l.pieces[slot] === null || ids.has(l.pieces[slot])))
 }
 
-// Reads what the device kept, dropping whatever this version cannot use. Looks for an
-// occasion of an earlier version join the one it belongs to now.
-export function parseLooksByKey(value: unknown): LooksByKey {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
-  const isLook = (l: Partial<Look> | null) =>
-    typeof l === 'object' &&
-    l !== null &&
-    [l.name, l.why, l.tip].every((t) => typeof t === 'string') &&
-    typeof l.pieces === 'object' &&
-    l.pieces !== null &&
-    SLOTS.every((slot) => l.pieces![slot] === null || typeof l.pieces![slot] === 'string')
-  const all: LooksByKey = {}
-  for (const [key, looks] of Object.entries(value)) {
-    const [occasion, season] = key.split(' ')
-    const now = currentOccasion(occasion)
-    if (!now || !SEASONS.some((s) => s === season) || !Array.isArray(looks)) continue
-    const target = lookKey(now, season as Season)
-    const known = new Set((all[target] ?? []).map((l) => outfitKey(l.pieces)))
-    all[target] = [...(all[target] ?? []), ...looks.filter((l) => isLook(l) && !known.has(outfitKey(l.pieces)))].slice(0, MAX_KEPT)
-  }
-  return all
+function parseLooks(value: unknown): Look[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(
+    (l: Partial<Look> | null): l is Look =>
+      typeof l === 'object' &&
+      l !== null &&
+      [l.name, l.why, l.tip].every((t) => typeof t === 'string') &&
+      typeof l.pieces === 'object' &&
+      l.pieces !== null &&
+      SLOTS.every((slot) => l.pieces![slot] === null || typeof l.pieces![slot] === 'string')
+  )
+}
+
+// Reads what the device kept, dropping whatever this version cannot use. Earlier versions
+// kept an object with the looks per "occasion weather", which becomes one search each.
+export function parseSearches(value: unknown): Search[] {
+  if (typeof value !== 'object' || value === null) return []
+  const entries = Array.isArray(value)
+    ? value.filter((s) => typeof s === 'object' && s !== null)
+    : Object.entries(value).map(([key, looks]) => ({ id: key, occasion: key.split(' ')[0], season: key.split(' ')[1], at: null, looks }))
+  return entries
+    .flatMap((s): Search[] => {
+      const occasion = currentOccasion(s.occasion)
+      const season = SEASONS.find((x) => x === s.season)
+      const looks = parseLooks(s.looks)
+      if (!occasion || !season || typeof s.id !== 'string' || looks.length === 0) return []
+      return [{ id: s.id, occasion, season, at: typeof s.at === 'number' ? s.at : null, looks }]
+    })
+    .slice(0, MAX_SEARCHES)
 }
 
 // What the edge function returns: garments by their number on the picture sheet.

@@ -73,11 +73,14 @@ function SignedIn({ user }: { user: SessionUser }) {
   // Kept here so the wardrobe looks the same after visiting a garment.
   const [filters, setFilters] = useState(NO_FILTERS)
   const wardrobeScroll = useRef(0)
+  // The garment whose page led to the Suggest tab.
+  const [aroundId, setAroundId] = useState<string | null>(null)
 
-  function setView(next: View) {
+  function setView(next: View, around: string | null = null) {
     if (next === view) return
     if (unsaved && !window.confirm(view === 'add' ? 'Discard what you have not added yet?' : 'Discard your changes?')) return
     wardrobeScroll.current = view === 'wardrobe' && next === 'garment' ? window.scrollY : view === 'garment' ? wardrobeScroll.current : 0
+    setAroundId(around)
     setViewNow(next)
   }
 
@@ -186,6 +189,7 @@ function SignedIn({ user }: { user: SessionUser }) {
               prettify={prettify}
               onDirtyChange={setUnsaved}
               onChanged={(change) => onChanged(open.id, change)}
+              onOutfits={() => setView('suggest', open.id)}
               onDeleted={() => {
                 changeList((list) => list.filter((g) => g.id !== open.id))
                 setUnsaved(false)
@@ -217,6 +221,8 @@ function SignedIn({ user }: { user: SessionUser }) {
         {view === 'suggest' && (
           <Suggest
             stylist={stylist}
+            startWith={aroundId}
+            onBackToGarment={onOpen}
             garments={garments}
             onRetryGarments={() => loadGarments()}
             unsaved={unsaved}

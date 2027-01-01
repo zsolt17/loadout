@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2027-01-01: Stylist apart, six ideas, outfits around one garment
+- The stylist has its own view, opened from Suggest. Every search is kept there with its weather, occasion and date,
+  and can be opened, regenerated or removed. Regenerating replaces its outfits only once the new ones have arrived.
+- Outfits the stylist made before become searches by themselves. The newest 20 searches stay, on this device.
+- Suggest shows six ideas at once and no more: the same all day, new ones tomorrow.
+- "One garment" on Suggest, or "Outfits with this garment" on its page, gives six outfits that all have that piece.
+  The app starts with the weather and occasion that suit it, and both can be changed.
+
 ## 2027-01-01: Next step
 - Below every complete outfit: what to change for a higher score, why it helps and the score it gives. A tap applies
   it; saving stays his choice. Up to three options, one per slot.

@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { OCCASIONS, OCCASION_EXAMPLES, OCCASION_LABEL } from '../engine/outfits'
 import type { Occasion } from '../engine/outfits'
-import { C } from './theme'
+import { C, btnSecondary } from './theme'
 
 const ICONS: Record<Occasion, ReactNode> = {
   // cup
@@ -74,5 +75,39 @@ export function OccasionPicker({ value, onChoose }: { value: Occasion | null; on
         )
       })}
     </div>
+  )
+}
+
+// The chosen occasion in one line, or all of them to choose from. What depends on the
+// choice is passed as children, out of the way while choosing.
+export function OccasionChoice({ value, onChoose, children }: { value: Occasion | null; onChoose: (occasion: Occasion) => void; children: ReactNode }) {
+  const [choosing, setChoosing] = useState(false)
+  if (value === null || choosing) {
+    return (
+      <>
+        <h2 style={{ fontSize: 18, fontWeight: 600 }}>What's it for?</h2>
+        <OccasionPicker
+          value={value}
+          onChoose={(v) => {
+            onChoose(v)
+            setChoosing(false)
+            window.scrollTo(0, 0)
+          }}
+        />
+      </>
+    )
+  }
+  return (
+    <>
+      <button
+        onClick={() => setChoosing(true)}
+        style={{ ...btnSecondary, display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 10px', background: C.surface }}
+      >
+        <OccasionIcon occasion={value} active />
+        <span style={{ flex: 1, textAlign: 'left' }}>{OCCASION_LABEL[value]}</span>
+        <span style={{ color: C.muted, fontSize: 14, fontWeight: 400 }}>Change</span>
+      </button>
+      {children}
+    </>
   )
 }

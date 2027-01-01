@@ -92,10 +92,13 @@ Optional and only on request, because each run costs money.
   Layers follow his rules: a jacket when cold, one light layer when mild, no jacket when warm.
   The two style points count half here, plus a little luck of the day. Otherwise the same few tens always win.
   The style profile adds or takes at most 2 points, so taste chooses between good outfits only.
+  Around one garment, the same search runs with its slot fixed to that piece. `startFor()` tries every occasion to
+  find where it scores best, in today's weather if it can.
 - **The stylist sees the wardrobe as numbered picture sheets.** Drawn on the phone, 30 garments a sheet, which
   costs far less than one picture each. Claude answers with numbers, and `engine/stylist.ts` drops any
-  outfit that cannot be worn. Answers are kept
-  on the device (localStorage `loadout-looks-<user id>`), not in the database.
+  outfit that cannot be worn. Each question and its answer is a `Search`, kept
+  on the device (localStorage `loadout-looks-<user id>`), not in the database. `parseSearches()` also reads the
+  older form, which had outfits per occasion and weather.
 - **Deleting removes the pictures first.** If a step fails, the garment is still listed and can be deleted
   again. The other way round, private photos could stay behind unseen.
 - **The list refreshes quietly.** Picture links expire, so an app left open reloads the list in the

@@ -1,60 +1,71 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { garmentTitle } from '../engine/garments'
-import { OCCASION_RULES } from '../engine/occasions'
-import { NO_PIECES, OCCASION_LABEL, SLOTS, NEED_LABEL, outfitKey, wearing } from '../engine/outfits'
+import { NO_PIECES } from '../engine/outfits'
 import type { Occasion, Outfit, Pieces } from '../engine/outfits'
 import { SEASONS, SEASON_LABEL, seasonOf } from '../engine/score'
-import { idsOf, opinionOf, remember, tasteFrom, tookQuiz, NO_STYLE } from '../engine/style'
+import type { Season } from '../engine/score'
+import { idsOf, opinionOf, remember, tookQuiz, NO_STYLE } from '../engine/style'
 import type { StyleProfile } from '../engine/style'
-import { lookKey, wearableLooks } from '../engine/stylist'
-import type { Look } from '../engine/stylist'
-import { GOOD_SCORE, suggestOutfits, unavailable } from '../engine/suggest'
-import type { Suggestion } from '../engine/suggest'
-import { FlatLay } from './FlatLay'
+import { startFor } from '../engine/suggest'
+import type { Garment } from '../engine/types'
 import { Choice, ErrorText } from './GarmentFields'
-import { OccasionIcon, OccasionPicker } from './OccasionPicker'
+import { GarmentPicker } from './GarmentPicker'
+import { Ideas } from './Ideas'
+import { OccasionChoice } from './OccasionPicker'
 import { OutfitBuilder } from './OutfitBuilder'
+import { Rating } from './OutfitCards'
 import { StyleEditor } from './StyleEditor'
+import { StylistView } from './StylistView'
 import type { GarmentsState } from './Wardrobe'
-import { ErrorNotice, Loading, Placeholder } from './components'
-import { C, btnPrimary, btnSecondary, cardStyle } from './theme'
+import { ErrorNotice, Loading } from './components'
+import { C, btnSecondary, cutoutStyle } from './theme'
 import type { Stylist } from './useStylist'
-
-const PER_ROUND = 3
 
 interface Props {
   stylist: Stylist
   garments: GarmentsState
+  startWith: string | null // a garment to build outfits around, coming from its page
+  onBackToGarment: (id: string) => void
   onRetryGarments: () => void
   unsaved: boolean
   onDirtyChange: (dirty: boolean) => void
   onSaved: () => void
 }
 
-export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyChange, onSaved }: Props) {
-  const [occasion, setOccasion] = useState<Occasion | null>(null)
-  const [choosing, setChoosing] = useState(false)
-  const [season, setSeason] = useState(() => seasonOf(new Date()))
+type View = 'ideas' | 'stylist' | 'garment'
+
+interface Setting {
+  occasion: Occasion | null
+  season: Season
+}
+
+// Three ways to an outfit: ideas for an occasion, ideas around one garment, and the
+// stylist. Each remembers its own weather and occasion while the tab is open.
+export function Suggest({ stylist, garments, startWith, onBackToGarment, onRetryGarments, unsaved, onDirtyChange, onSaved }: Props) {
+  const list = useMemo(() => (garments.status === 'ready' ? garments.garments : []), [garments])
+  const [today] = useState(() => seasonOf(new Date()))
   const [day] = useState(() => new Date().toDateString())
-  const [round, setRound] = useState(0)
-  const [opened, setOpened] = useState<Outfit | null>(null)
+  const startWithGarment = (garment: Garment | undefined): Setting =>
+    (garment && startFor(garment, list, today)) ?? { occasion: null, season: today }
+
+  const [view, setView] = useState<View>(startWith ? 'garment' : 'ideas')
+  const [aroundId, setAroundId] = useState(startWith)
+  const [settings, setSettings] = useState<Record<View, Setting>>(() => ({
+    ideas: { occasion: null, season: today },
+    stylist: { occasion: null, season: today },
+    garment: startWithGarment(list.find((g) => g.id === startWith)),
+  }))
+  const [opened, setOpened] = useState<{ outfit: Outfit; season: Season } | null>(null)
   const [editingStyle, setEditingStyle] = useState(false)
   const { profile } = stylist
   // Rating an outfit should not reshuffle the list being looked at, so the
-  // suggestions follow the profile as it was when the occasion was chosen.
+  // suggestions follow the profile as it was when something was last chosen.
   const [followed, setFollowed] = useState<StyleProfile | null>(profile ?? null)
-
-  const list = useMemo(() => (garments.status === 'ready' ? garments.garments : []), [garments])
-  // One more than shown, to know whether another round has anything to offer.
-  const found = useMemo(
-    () => (occasion ? suggestOutfits(list, occasion, season, day, (round + 1) * PER_ROUND + 1, tasteFrom(followed, list)) : []),
-    [list, occasion, season, day, round, followed]
-  )
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [opened, round])
+  }, [opened, view, aroundId])
 
   if (garments.status === 'error') return <ErrorNotice error={garments.error} onRetry={onRetryGarments} />
   if (garments.status === 'loading') return <Loading />
@@ -64,8 +75,8 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
       <OutfitBuilder
         garments={list}
         saved={null}
-        start={opened}
-        startSeason={season}
+        start={opened.outfit}
+        startSeason={opened.season}
         onDirtyChange={onDirtyChange}
         onSaved={onSaved}
         onDeleted={() => setOpened(null)}
@@ -86,7 +97,6 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
         onDirtyChange={onDirtyChange}
         onDone={(saved) => {
           setFollowed(saved)
-          setRound(0)
           setEditingStyle(false)
         }}
         onClose={() => {
@@ -96,37 +106,124 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
     )
   }
 
-  const open = (pieces: Pieces, name: string | null = null) =>
-    setOpened({ id: crypto.randomUUID(), name, occasion, pieces: { ...NO_PIECES, ...pieces } })
+  const { occasion, season } = settings[view]
+  const choose = (change: Partial<Setting>) => {
+    setSettings((all) => ({ ...all, [view]: { ...all[view], ...change } }))
+    setFollowed(profile ?? null)
+  }
+  const go = (next: View) => {
+    setView(next)
+    setFollowed(profile ?? null)
+  }
+  const open = (pieces: Pieces, at: Setting, name: string | null = null) =>
+    setOpened({ outfit: { id: crypto.randomUUID(), name, occasion: at.occasion, pieces: { ...NO_PIECES, ...pieces } }, season: at.season })
   const rating = (pieces: Pieces) => {
     if (profile === undefined) return null
     const ids = idsOf(pieces)
     const opinion = profile && opinionOf(profile, ids)
     return <Rating value={opinion} onRate={(v) => void stylist.save(remember(profile ?? NO_STYLE, ids, v === opinion ? null : v))} />
   }
-  const choosingNow = occasion === null || choosing
-  const key = occasion && lookKey(occasion, season)
-  const looks = wearableLooks((key && stylist.looks[key]) || [], list)
+  const around = list.find((g) => g.id === aroundId) ?? null
 
-  const missing = unavailable(list)
-  const shown = found.slice(round * PER_ROUND, (round + 1) * PER_ROUND)
-  // Said once above the list when none of them has it, such as a suit.
-  const wants = occasion && OCCASION_RULES[occasion].wants
-  const unmet = wants && shown.every((s) => wants.cost(wearing(s.pieces, list)) > 0) ? wants.text : null
-  const hasMore = found.length > (round + 1) * PER_ROUND
+  const profileProblem = stylist.profileError ? (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <ErrorText>{stylist.profileError}</ErrorText>
+      {profile === undefined && (
+        <button style={btnSecondary} onClick={() => void stylist.load()}>
+          Retry
+        </button>
+      )}
+    </div>
+  ) : null
+  const ideas = occasion && (
+    <Ideas
+      garments={list}
+      occasion={occasion}
+      season={season}
+      day={day}
+      profile={followed}
+      around={view === 'garment' ? around : null}
+      onOpen={(pieces) => open(pieces, { occasion, season })}
+      rating={rating}
+    />
+  )
+  const weather = <Choice label="Weather" values={SEASONS} labels={SEASON_LABEL} value={season} onChange={(v) => choose({ season: v })} />
+
+  if (view === 'stylist') {
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <BackButton onClick={() => go('ideas')} />
+        {profileProblem}
+        <StylistView
+          stylist={stylist}
+          garments={list}
+          occasion={occasion}
+          season={season}
+          onOccasion={(v) => choose({ occasion: v })}
+          onSeason={(v) => choose({ season: v })}
+          onOpen={(look, search) => open(look.pieces, search, look.name)}
+          rating={rating}
+        />
+      </div>
+    )
+  }
+
+  if (view === 'garment') {
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <BackButton onClick={() => (startWith && aroundId === startWith ? onBackToGarment(startWith) : go('ideas'))} />
+        {profileProblem}
+        <h2 style={{ fontSize: 20, fontWeight: 600 }}>{around ? 'Outfits with this garment' : 'Choose a garment'}</h2>
+        {around ? (
+          <>
+            <button
+              onClick={() => setAroundId(null)}
+              style={{ ...btnSecondary, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px 8px 8px', background: C.surface }}
+            >
+              <span style={{ flexShrink: 0, width: 64, height: 72, padding: 6, borderRadius: 10, background: C.picture }}>
+                {around.pictureUrl && <img src={around.pictureUrl} alt="" style={cutoutStyle} />}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, textAlign: 'left', overflowWrap: 'anywhere' }}>{garmentTitle(around)}</span>
+              <span style={{ color: C.muted, fontSize: 14, fontWeight: 400 }}>Change</span>
+            </button>
+            {weather}
+            <OccasionChoice value={occasion} onChoose={(v) => choose({ occasion: v })}>
+              {ideas}
+            </OccasionChoice>
+          </>
+        ) : (
+          <GarmentPicker
+            garments={list}
+            onChoose={(g) => {
+              setAroundId(g.id)
+              choose(startWithGarment(g))
+            }}
+          />
+        )}
+      </div>
+    )
+  }
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      {stylist.profileError ? (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <ErrorText>{stylist.profileError}</ErrorText>
-          {profile === undefined && (
-            <button style={btnSecondary} onClick={() => void stylist.load()}>
-              Retry
-            </button>
-          )}
-        </div>
-      ) : null}
+      {profileProblem}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+        <WayButton title="Stylist" text="Outfits by Claude, about 3 cents" onClick={() => go('stylist')}>
+          {/* sparkle */}
+          <path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 15.5v5M16 18h5" />
+        </WayButton>
+        <WayButton
+          title="One garment"
+          text="Outfits around a piece you pick"
+          onClick={() => {
+            setAroundId(null)
+            go('garment')
+          }}
+        >
+          {/* T-shirt */}
+          <path d="M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z" />
+        </WayButton>
+      </div>
       {profile !== undefined && (
         <button
           onClick={() => setEditingStyle(true)}
@@ -138,175 +235,32 @@ export function Suggest({ stylist, garments, onRetryGarments, unsaved, onDirtyCh
           </span>
         </button>
       )}
-      <Choice
-        label="Weather"
-        values={SEASONS}
-        labels={SEASON_LABEL}
-        value={season}
-        onChange={(v) => {
-          setSeason(v)
-          setFollowed(profile ?? null)
-          setRound(0)
-        }}
-      />
-      {choosingNow ? (
-        <>
-          <h2 style={{ fontSize: 18, fontWeight: 600 }}>What's it for?</h2>
-          <OccasionPicker
-            value={occasion}
-            onChoose={(v) => {
-              setOccasion(v)
-              setFollowed(profile ?? null)
-              setRound(0)
-              setChoosing(false)
-              window.scrollTo(0, 0)
-            }}
-          />
-        </>
-      ) : (
-        <button
-          onClick={() => setChoosing(true)}
-          style={{ ...btnSecondary, display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 10px', background: C.surface }}
-        >
-          <OccasionIcon occasion={occasion} active />
-          <span style={{ flex: 1, textAlign: 'left' }}>{OCCASION_LABEL[occasion]}</span>
-          <span style={{ color: C.muted, fontSize: 14, fontWeight: 400 }}>Change</span>
-        </button>
-      )}
-      {choosingNow ? null : missing.length > 0 ? (
-        <Placeholder>Nothing in your wardrobe for: {missing.map((need) => NEED_LABEL[need]).join(', ')}</Placeholder>
-      ) : (
-        <>
-          <section aria-label="Stylist" style={{ display: 'grid', gap: 14 }}>
-            <div style={{ ...cardStyle, display: 'grid', gap: 10 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 600 }}>Stylist</h2>
-              {stylist.asking === key ? (
-                <p role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, color: C.muted }}>
-                  <span className="spin" aria-hidden="true" style={{ flexShrink: 0 }} />
-                  Looking through your wardrobe. This can take a minute.
-                </p>
-              ) : (
-                <>
-                  <p style={{ color: C.muted, fontSize: 14 }}>
-                    Claude looks at your garments and puts three outfits together. About 3 cents each time.
-                  </p>
-                  {stylist.askError?.key === key && <ErrorText>{stylist.askError.message}</ErrorText>}
-                  <button style={btnPrimary} disabled={stylist.asking !== null} onClick={() => void stylist.ask(list, occasion, season)}>
-                    {looks.length > 0 ? 'Ask for three more' : 'Ask the stylist'}
-                  </button>
-                </>
-              )}
-            </div>
-            {looks.length > 0 && (
-              <ul style={{ listStyle: 'none', display: 'grid', gap: 20 }}>
-                {looks.map((look) => (
-                  <LookCard
-                    key={outfitKey(look.pieces)}
-                    look={look}
-                    worn={wearing(look.pieces, list)}
-                    onOpen={() => open(look.pieces, look.name)}
-                    onRemove={() => {
-                      if (window.confirm(`Remove "${look.name}"? Your garments and saved outfits stay.`)) stylist.remove(key!, look)
-                    }}
-                    rating={rating(look.pieces)}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
-          <h2 style={{ fontSize: 18, fontWeight: 600, marginTop: 8 }}>Quick suggestions</h2>
-          {shown.length === 0 && <p style={{ color: C.muted }}>No pieces make an outfit that scores {GOOD_SCORE} or more here.</p>}
-          {unmet && shown.length > 0 && <p style={{ color: C.muted, fontSize: 14 }}>{unmet}. These are the closest you have.</p>}
-          <ul style={{ listStyle: 'none', display: 'grid', gap: 14 }}>
-            {shown.map((s) => (
-              <SuggestionCard
-                key={outfitKey(s.pieces)}
-                suggestion={s}
-                worn={wearing(s.pieces, list)}
-                onOpen={() => open(s.pieces)}
-                rating={rating(s.pieces)}
-              />
-            ))}
-          </ul>
-          {!hasMore && shown.length > 0 && shown.length < PER_ROUND && (
-            <p style={{ color: C.muted, fontSize: 14 }}>
-              No other clearly different outfits for this. More pieces for {OCCASION_RULES[occasion].phrase} would give more.
-            </p>
-          )}
-          {(hasMore || round > 0) && (
-            <button style={btnSecondary} onClick={() => setRound(hasMore ? round + 1 : 0)}>
-              {hasMore ? 'Show three more' : 'Back to the first three'}
-            </button>
-          )}
-        </>
-      )}
+      {weather}
+      <OccasionChoice value={occasion} onChoose={(v) => choose({ occasion: v })}>
+        {ideas}
+      </OccasionChoice>
     </div>
   )
 }
 
-function Rating({ value, onRate }: { value: 'liked' | 'disliked' | null; onRate: (value: 'liked' | 'disliked') => void }) {
+function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-      {(['liked', 'disliked'] as const).map((v) => (
-        <button
-          key={v}
-          aria-pressed={value === v}
-          onClick={() => onRate(v)}
-          style={{ ...btnSecondary, flex: 1, padding: '0 10px', fontSize: 14, fontWeight: 500, ...(value === v && { background: C.soft, border: `1px solid ${C.olive}` }) }}
-        >
-          {v === 'liked' ? 'More like this' : 'Not for me'}
-        </button>
-      ))}
-    </div>
+    <button style={{ ...btnSecondary, justifySelf: 'start' }} onClick={onClick}>
+      Back
+    </button>
   )
 }
 
-function LookCard({ look, worn, onOpen, onRemove, rating }: { look: Look; worn: ReturnType<typeof wearing>; onOpen: () => void; onRemove: () => void; rating: ReactNode }) {
+function WayButton({ title, text, onClick, children }: { title: string; text: string; onClick: () => void; children: ReactNode }) {
   return (
-    <li>
-      <button
-        onClick={onOpen}
-        style={{ display: 'block', width: '100%', background: 'transparent', border: 'none', color: C.text, textAlign: 'left', cursor: 'pointer', overflowWrap: 'anywhere' }}
-      >
-        <div style={{ aspectRatio: '1 / 1', marginBottom: 10 }}>
-          <FlatLay worn={worn} />
-        </div>
-        <span style={{ display: 'block', fontSize: 17, fontWeight: 600 }}>{look.name}</span>
-        <span style={{ display: 'block', fontSize: 15, marginTop: 4 }}>{look.why}</span>
-        <span style={{ display: 'block', fontSize: 15, marginTop: 6, color: C.muted }}>How to wear it: {look.tip}</span>
-      </button>
-      {rating}
-      <button onClick={onRemove} style={{ ...btnSecondary, width: '100%', marginTop: 8, fontSize: 14, fontWeight: 500, color: C.muted }}>
-        Remove
-      </button>
-    </li>
-  )
-}
-
-function SuggestionCard({ suggestion, worn, onOpen, rating }: {
-  suggestion: Suggestion
-  worn: ReturnType<typeof wearing>
-  onOpen: () => void
-  rating: ReactNode
-}) {
-  return (
-    <li>
-      <button
-        onClick={onOpen}
-        style={{ display: 'flex', gap: 14, width: '100%', background: 'transparent', border: 'none', color: C.text, textAlign: 'left', cursor: 'pointer' }}
-      >
-        <div style={{ flex: '0 0 48%', aspectRatio: '4 / 5' }}>
-          <FlatLay worn={worn} />
-        </div>
-        <div style={{ minWidth: 0, display: 'grid', gap: 4, alignContent: 'start', overflowWrap: 'anywhere' }}>
-          <span style={{ fontSize: 17, fontWeight: 600 }}>{suggestion.total} / 10</span>
-          {SLOTS.map((slot) => {
-            const garment = worn[slot]
-            return garment && <span key={slot} style={{ fontSize: 14, color: C.muted }}>{garmentTitle(garment)}</span>
-          })}
-        </div>
-      </button>
-      {rating}
-    </li>
+    <button onClick={onClick} style={{ ...btnSecondary, display: 'grid', gap: 8, alignContent: 'start', padding: 12, background: C.surface, textAlign: 'left' }}>
+      <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={C.olive} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+      <span>
+        {title}
+        <span style={{ display: 'block', color: C.muted, fontSize: 14, fontWeight: 400, lineHeight: 1.3 }}>{text}</span>
+      </span>
+    </button>
   )
 }

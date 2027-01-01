@@ -155,7 +155,7 @@ function Grid({ garments, filters, setFilters, onOpen }: Pick<Props, 'filters' |
 }
 
 // One row to swipe through, however many types there are.
-function TypeChips({ garments, value, onChange }: {
+export function TypeChips({ garments, value, onChange }: {
   garments: Garment[]
   value: Category | null
   onChange: (category: Category | null) => void
@@ -168,7 +168,7 @@ function TypeChips({ garments, value, onChange }: {
   return <Chips label="Type" chips={chips} value={value} onChange={onChange} />
 }
 
-function Tile({ garment, onOpen }: { garment: Garment; onOpen: () => void }) {
+export function Tile({ garment, onOpen }: { garment: Garment; onOpen: () => void }) {
   const details = [COLOR_LABEL[garment.colorMain].toLowerCase(), garment.brand].filter(Boolean).join(' · ')
   return (
     <button
