@@ -6,3 +6,6 @@ major_version = 17
 
 [functions.garment-intake]
 verify_jwt = true
+
+[functions.garment-prettify]
+verify_jwt = true

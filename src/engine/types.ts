@@ -6,6 +6,9 @@ export type Pattern = (typeof PATTERNS)[number]
 export type Formality = (typeof FORMALITIES)[number]
 export type Warmth = (typeof WARMTHS)[number]
 
+// Which picture of a garment is shown. "cutout" is the original look.
+export type Look = 'cutout' | 'pretty'
+
 // What describes a garment, apart from its pictures. Shared by saved garments
 // and by what the AI returns.
 export interface GarmentDetails {
@@ -28,8 +31,11 @@ export interface NewGarment extends GarmentDetails {
 
 export interface Garment extends NewGarment {
   id: string
-  // Short-lived signed link to the cut-out, or to the photo when there is none.
+  // Short-lived signed link to the picture to show: the accepted prettified one or the
+  // cut-out, as `look` says, or the photo when there is no cut-out.
   pictureUrl: string | null
+  look: Look
+  hasPretty: boolean
   createdAt: string
   updatedAt: string
 }

@@ -17,6 +17,8 @@ const garment = (id: string, over: Partial<Garment> = {}): Garment => ({
   size: null,
   notes: null,
   pictureUrl: null,
+  look: 'cutout',
+  hasPretty: false,
   createdAt: '',
   updatedAt: '',
   ...over,

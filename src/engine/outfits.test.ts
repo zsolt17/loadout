@@ -5,7 +5,7 @@ import type { Category, Garment } from './types'
 
 const garment = (id: string, category: Category): Garment => ({
   id, category, name: id, subcategory: null, colorMain: 'black', colorSecondary: null, pattern: 'solid',
-  formality: 3, warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, createdAt: '', updatedAt: '',
+  formality: 3, warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '',
 })
 const jacket = garment('jacket', 'jacket')
 const suit = garment('suit', 'suit')

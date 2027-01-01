@@ -11,6 +11,7 @@ import { Auth } from './Auth'
 import { GarmentDetail } from './GarmentDetail'
 import { IntakeCard } from './IntakeCard'
 import { Outfits } from './Outfits'
+import { PrettifyCard } from './PrettifyCard'
 import { Settings } from './Settings'
 import { Suggest } from './Suggest'
 import { Wardrobe } from './Wardrobe'
@@ -19,6 +20,7 @@ import { DevBanner, ErrorNotice, Loading, Page, Placeholder, UpdateNotice } from
 import { BottomNav, TopBar } from './nav'
 import type { View } from './nav'
 import { useIntake } from './useIntake'
+import { usePrettify } from './usePrettify'
 import { useStylist } from './useStylist'
 
 type Session =
@@ -139,6 +141,8 @@ function SignedIn({ user }: { user: SessionUser }) {
   const onChanged = (id: string, change: Partial<Garment>) =>
     changeList((list) => list.map((g) => (g.id === id ? { ...g, ...change } : g)))
 
+  const prettify = usePrettify(user.id, ({ id, pictureUrl, look, hasPretty }) => onChanged(id, { pictureUrl, look, hasPretty }))
+
   const list = garments.status === 'ready' ? garments.garments : []
   const open = list.find((g) => g.id === openId)
   const onOpen = (id: string) => {
@@ -161,12 +165,15 @@ function SignedIn({ user }: { user: SessionUser }) {
             onAdd={() => setView('add')}
             onOpen={onOpen}
             intake={
-              <IntakeCard
-                queue={intake}
-                added={justAdded.flatMap((id) => list.find((g) => g.id === id) ?? [])}
-                onOpen={onOpen}
-                onDismiss={() => setJustAdded([])}
-              />
+              <>
+                <IntakeCard
+                  queue={intake}
+                  added={justAdded.flatMap((id) => list.find((g) => g.id === id) ?? [])}
+                  onOpen={onOpen}
+                  onDismiss={() => setJustAdded([])}
+                />
+                <PrettifyCard prettify={prettify} garments={list} onOpen={onOpen} />
+              </>
             }
           />
         )}
@@ -176,12 +183,14 @@ function SignedIn({ user }: { user: SessionUser }) {
               key={open.id}
               garment={open}
               userId={user.id}
+              prettify={prettify}
               onDirtyChange={setUnsaved}
               onChanged={(change) => onChanged(open.id, change)}
               onDeleted={() => {
                 changeList((list) => list.filter((g) => g.id !== open.id))
                 setUnsaved(false)
                 setViewNow('wardrobe')
+                void prettify.load()
               }}
               onClose={() => setView('wardrobe')}
             />
@@ -193,6 +202,7 @@ function SignedIn({ user }: { user: SessionUser }) {
             userId={user.id}
             onDirtyChange={setUnsaved}
             onSaved={onSaved}
+            onOpen={onOpen}
             onAddMany={intake.add}
             onQueued={() => {
               setUnsaved(false)

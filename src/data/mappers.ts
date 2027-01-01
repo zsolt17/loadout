@@ -1,6 +1,7 @@
 import { currentOccasion } from '../engine/outfits'
 import type { Outfit } from '../engine/outfits'
-import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
+import type { PrettifyJob } from '../engine/prettify'
+import type { Garment, GarmentDetails, Look, NewGarment } from '../engine/types'
 
 // Pure row <-> app-object conversion. Rows are snake_case, app objects camelCase.
 
@@ -30,6 +31,8 @@ export interface GarmentWriteRow extends GarmentEditRow {
 }
 
 export interface GarmentRow extends GarmentWriteRow {
+  pretty_path: string | null
+  look: Look
   created_at: string
   updated_at: string
 }
@@ -56,10 +59,15 @@ export function rowToGarment(row: GarmentRow, pictureUrl: string | null): Garmen
     id: row.id,
     notes: row.notes,
     pictureUrl,
+    look: row.look,
+    hasPretty: row.pretty_path !== null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
 }
+
+export const shownPath = (row: GarmentRow): string =>
+  (row.look === 'pretty' ? row.pretty_path : null) ?? row.cutout_path ?? row.photo_path
 
 export function editToRow(g: NewGarment): GarmentEditRow {
   return {
@@ -85,6 +93,22 @@ export function garmentToRow(
 ): GarmentWriteRow {
   return { id, ...editToRow(g), photo_path: paths.photo, cutout_path: paths.cutout }
 }
+
+export interface PrettifyJobRow {
+  id: string
+  garment_id: string
+  status: PrettifyJob['status']
+  error: string | null
+  created_at: string
+}
+
+export const rowToPrettifyJob = (row: PrettifyJobRow): PrettifyJob => ({
+  id: row.id,
+  garmentId: row.garment_id,
+  status: row.status,
+  error: row.error,
+  createdAt: row.created_at,
+})
 
 export interface OutfitRow {
   id: string

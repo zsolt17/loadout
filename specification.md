@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2027-01-01: Prettify
+- "Prettify picture" on a garment turns its photo into a clean product picture, for about 4 cents. It is offered
+  after adding a garment too, and never runs by itself.
+- The result waits for a decision next to the current picture: Use this, Try again or Keep current. Tapping a
+  picture enlarges it. A warning appears if the colour may have shifted.
+- The job goes on when the app is closed. The wardrobe shows what is under way and what is ready.
+- A garment with a prettified picture can switch between it and its original look. Tags never change.
+- At most 120 runs a month, within the same $5 AI budget. Settings shows the count and the cost.
+- New: migration 0007 and the Edge Function `garment-prettify`.
+
 ## 2026-12-31: Layers by weather, shrinking outfit, category filters
 - Cold always has a jacket, and a light one goes over a pullover or hoodie. Mild has one layer: a light jacket
   or a hoodie or sweater, no winter jacket. Warm has no jacket; only a suit is allowed. The stylist is told the same, and the score follows.

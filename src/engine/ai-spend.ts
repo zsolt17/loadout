@@ -6,6 +6,11 @@ export function monthStartISO(now: Date): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
 }
 
-export function sumCosts(rows: { cost_usd: number | string }[]): number {
+export interface UsageRow {
+  kind: string
+  cost_usd: number | string
+}
+
+export function sumCosts(rows: Pick<UsageRow, 'cost_usd'>[]): number {
   return rows.reduce((sum, row) => sum + Number(row.cost_usd), 0)
 }

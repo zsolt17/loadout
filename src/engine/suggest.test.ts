@@ -5,7 +5,7 @@ import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
   id: name, name, category, colorMain, formality, subcategory: null, colorSecondary: null, pattern: 'solid',
-  warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, createdAt: '', updatedAt: '', ...more,
+  warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
 })
 const wardrobe = [
   make('white tee', 'tshirt', 'white', 3), make('black tee', 'tshirt', 'black', 3), make('white shirt', 'shirt', 'white', 4),

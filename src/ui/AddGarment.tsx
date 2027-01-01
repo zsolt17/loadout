@@ -25,6 +25,7 @@ interface Props {
   userId: string
   onDirtyChange: (dirty: boolean) => void
   onSaved: (garment: Garment) => void
+  onOpen: (id: string) => void
   onClose: () => void
 }
 
@@ -63,6 +64,9 @@ function AddOne(props: Props) {
         >
           Add another
         </button>
+        <button style={btnSecondary} onClick={() => props.onOpen(saved.id)}>
+          Prettify its picture
+        </button>
         <button style={btnSecondary} onClick={props.onClose}>
           Done
         </button>
@@ -81,7 +85,7 @@ function AddOne(props: Props) {
   )
 }
 
-function GarmentForm({ userId, onDirtyChange, onSaved, onClose }: Props) {
+function GarmentForm({ userId, onDirtyChange, onSaved, onClose }: Omit<Props, 'onOpen'>) {
   // Fixed per garment, so a retried save cannot create a duplicate.
   const [id] = useState(() => crypto.randomUUID())
   const [photo, setPhoto] = useState<Picture | null>(null)

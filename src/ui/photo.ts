@@ -1,5 +1,7 @@
 import { fitWithin, visibleBox } from '../engine/image'
-import type { Size } from '../engine/image'
+import type { Box, Size } from '../engine/image'
+import { FRAME_SIDE, averageColour, frameFor, hasClearBackground } from '../engine/prettify'
+import type { Rgb } from '../engine/prettify'
 
 const PHOTO_LONG_SIDE = 1024
 
@@ -57,4 +59,34 @@ export async function trimCutout(dataUri: string): Promise<Blob> {
   const { canvas, ctx } = canvasFor(box.width, box.height)
   ctx.drawImage(full.canvas, -box.x, -box.y)
   return toBlob(canvas, 'image/png')
+}
+
+export interface CroppedPicture {
+  cropped: Blob // without the empty border, like every cut-out in the wardrobe
+  framed: Blob // in a square with a margin, for comparing two pictures
+  colour: Rgb | null // average of the visible pixels
+  clear: boolean // false if the picture still has a background
+}
+
+// The visible part of a picture: to keep, and framed to compare it with another.
+export async function cropPicture(source: Blob): Promise<CroppedPicture> {
+  const bitmap = await createImageBitmap(source)
+  const full = canvasFor(bitmap.width, bitmap.height)
+  full.ctx.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  const { data } = full.ctx.getImageData(0, 0, full.canvas.width, full.canvas.height)
+  const box = visibleBox(data, full.canvas)
+  if (!box) throw new Error('The picture is empty. Try again.')
+  const draw = (size: Size, to: Box) => {
+    const { canvas, ctx } = canvasFor(size.width, size.height)
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(full.canvas, box.x, box.y, box.width, box.height, to.x, to.y, to.width, to.height)
+    return toBlob(canvas, 'image/png')
+  }
+  const size = fitWithin(box, PHOTO_LONG_SIDE)
+  const [cropped, framed] = await Promise.all([
+    draw(size, { x: 0, y: 0, ...size }),
+    draw({ width: FRAME_SIDE, height: FRAME_SIDE }, frameFor(box)),
+  ])
+  return { cropped, framed, colour: averageColour(data), clear: hasClearBackground(data) }
 }

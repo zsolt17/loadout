@@ -45,12 +45,15 @@ write to a missing row into a silent no-op.
 - Before any `supabase db` command, check with `supabase projects list` that `loadout` is the linked one.
 - Apply with `supabase db push`, from the repo root.
 
-## Edge Function
-- Code: `supabase/functions/garment-intake/`. Model names, prices and the cap are in its `config.ts`.
-  Check the prices when changing a model.
-- It runs on Deno, so its imports need the `.ts` ending and packages are pinned in its `deno.json`.
-- Keys are Supabase secrets, `ANTHROPIC_API_KEY` and `FAL_KEY`. Never put them in an env file or a log.
-- Deploy with `supabase functions deploy garment-intake`, after checking the linked project.
+## Edge Functions
+- Code: `supabase/functions/garment-intake/` and `garment-prettify/`. Model names, prices and limits are in
+  their `config.ts`. Check the prices when changing a model.
+- The prettify prompt is in `garment-prettify/prompt.ts`. Name only parts the kind of garment has: a list with
+  "quilting" in it made the model quilt plain boots. `scripts/prettify-test.mjs` tries it on local photos (paid).
+- They run on Deno, so their imports need the `.ts` ending and packages are pinned in its `deno.json`.
+- Keys are Supabase secrets, `ANTHROPIC_API_KEY` and `FAL_KEY`. Never put them in an env file or a log. Only
+  `prettify-test.mjs` reads a `FAL_KEY` from `.env.local`: use a separate key and delete it afterwards.
+- Deploy with `supabase functions deploy <name>`, after checking the linked project. Order: migration, function, app.
 
 ## Public repo
 Never commit photos, passwords, a secret or `service_role` key, or any AI key. `.env.production` holds

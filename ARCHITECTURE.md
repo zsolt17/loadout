@@ -10,8 +10,8 @@ and an outfit builder.
 
 ## Parts
 - **Frontend:** Vite, React 18, strict TypeScript. Static files on GitHub Pages under `/loadout/`.
-- **Backend:** its own Supabase project (Postgres, Auth, Storage, one Edge Function).
-- **AI:** fal.ai removes backgrounds, the Claude API describes the garment. Both are paid per use.
+- **Backend:** its own Supabase project (Postgres, Auth, Storage, two Edge Functions).
+- **AI:** fal.ai removes backgrounds and redraws garment pictures, the Claude API describes the garment. All paid per use.
 - **Deploy:** a push to `main` runs typecheck, tests and build in GitHub Actions, then publishes.
 
 ## Layers
@@ -23,12 +23,15 @@ and an outfit builder.
 
 ## Data
 - `garments`: owner, details, picture paths and timestamps. The `status` column is no longer used
-  and keeps its default. A trigger keeps `updated_at` current.
+  and keeps its default. A trigger keeps `updated_at` current. `look` says whether the cut-out or the
+  prettified picture (`pretty_path`) is shown.
 - `outfits`: name, occasion and one garment per slot. Deleting a garment empties its slot.
+- `prettify_jobs`: one row per attempt to prettify a picture. The app can only read it.
 - `ai_usage`: one row per paid AI call with its cost. Append-only.
 - `style_profiles`: one row per user with the quiz answers and rated outfits as JSON. `engine/style.ts`
   checks the shape when reading.
-- Storage bucket `garments`, private: `<user id>/<garment id>/photo.jpg` and `cutout.png`. The app shows
+- Storage bucket `garments`, private: `<user id>/<garment id>/photo.jpg`, `cutout.png`
+  and `pretty-<job id>.png`. The app shows
   them through signed links that expire after an hour.
 
 ## Adding a garment
@@ -42,7 +45,24 @@ Usually this runs from a queue (`engine/intake.ts`): the user takes any number o
 each garment saves itself, two at a time. "Add one and check it first" fills a form instead, without
 touching anything the user already changed.
 
+## Prettifying a picture
+Optional and only on request, because each run costs money.
+1. The app sends a garment id to the Edge Function `garment-prettify`. The function saves a job, then gives
+   fal.ai a short-lived link to the original photo and a prompt written from the garment's tags.
+2. The function copies the result into our storage, in the background and whenever the app asks. So it also
+   arrives when the app is closed.
+3. The app shows both pictures side by side and warns if the average colour moved. "Use this" stores the
+   cropped picture and points the garment at it.
+
 ## Decisions
+- **Prettifying never touches tags, photo or cut-out.** The score depends on telling black, charcoal and grey
+  apart, and the AI can shift shades. Tags come from the photo only.
+- **A double tap cannot pay twice.** The job is saved before fal.ai is called, and a unique index allows one job
+  under way per garment.
+- **Runs are counted in `ai_usage`,** not in the jobs, which disappear with their garment. A run counts once
+  fal.ai accepted it, used or not. 120 runs a month, within the same monthly AI budget.
+- **Only `garment-prettify` uses admin access.** Jobs may be written by nobody else. It reads the garment or job
+  as the signed-in user first, so access rules decide what it may touch.
 - **Access is enforced in the database.** The repo and the client key are public. Row Level Security
   limits each row to its owner, signed-out requests have no table privileges, and sign-ups are off.
 - **AI keys live only in the Edge Function's secrets.** Anything shipped to the browser is public.

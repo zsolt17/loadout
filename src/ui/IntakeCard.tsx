@@ -38,7 +38,7 @@ export function IntakeCard({ queue, added, onOpen, onDismiss }: {
       {added.length > 0 && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontSize: 14 }}>Added {added.length}. Tap one to check it.</span>
+            <span style={{ fontSize: 14 }}>Added {added.length}. Tap one to check or prettify it.</span>
             <button style={{ ...btnSecondary, padding: '0 14px', fontSize: 14 }} onClick={onDismiss}>
               OK
             </button>

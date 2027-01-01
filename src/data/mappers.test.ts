@@ -1,6 +1,7 @@
 import type { Outfit } from '../engine/outfits'
 import type { NewGarment } from '../engine/types'
-import { garmentToRow, outfitToRow, rowToGarment, rowToOutfit } from './mappers'
+import type { GarmentRow } from './mappers'
+import { garmentToRow, outfitToRow, rowToGarment, rowToOutfit, shownPath } from './mappers'
 
 const garment: NewGarment = {
   name: null,
@@ -29,14 +30,29 @@ it('writes a garment as a row', () => {
 })
 
 it('reads the same garment back unchanged', () => {
-  const row = { ...garmentToRow('g1', garment, paths), created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' }
+  const row: GarmentRow = { ...garmentToRow('g1', garment, paths), pretty_path: null, look: 'cutout', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' }
   expect(rowToGarment(row, 'https://picture')).toEqual({
     ...garment,
     id: 'g1',
     pictureUrl: 'https://picture',
+    look: 'cutout',
+    hasPretty: false,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-02T00:00:00Z',
   })
+})
+
+it('shows the picture that was chosen', () => {
+  const row: GarmentRow = { ...garmentToRow('g1', garment, { photo: 'photo', cutout: 'cutout' }), pretty_path: 'pretty', look: 'pretty', created_at: '', updated_at: '' }
+  expect(shownPath(row)).toBe('pretty')
+  expect(shownPath({ ...row, look: 'cutout' })).toBe('cutout')
+  expect(shownPath({ ...row, look: 'cutout', cutout_path: null })).toBe('photo')
+})
+
+// Saving tags must never touch the pictures, nor the other way round.
+it('leaves the chosen picture out of every garment write', () => {
+  expect(Object.keys(garmentToRow('g1', garment, paths))).not.toEqual(expect.arrayContaining(['look']))
+  expect(Object.keys(garmentToRow('g1', garment, paths))).not.toEqual(expect.arrayContaining(['pretty_path']))
 })
 
 it('writes an outfit and reads it back unchanged', () => {

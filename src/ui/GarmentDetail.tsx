@@ -7,18 +7,21 @@ import { describeLoadError } from '../engine/load-error'
 import type { Garment } from '../engine/types'
 import { ErrorText, GarmentFields } from './GarmentFields'
 import type { SetField } from './GarmentFields'
-import { C, btnPrimary, btnSecondary, cutoutStyle } from './theme'
+import { PrettifyPanel } from './PrettifyPanel'
+import { C, btnPrimary, btnSecondary } from './theme'
+import type { Prettify } from './usePrettify'
 
 interface Props {
   garment: Garment
   userId: string
+  prettify: Prettify
   onDirtyChange: (dirty: boolean) => void
   onChanged: (change: Partial<Garment>) => void
   onDeleted: () => void
   onClose: () => void
 }
 
-export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDeleted, onClose }: Props) {
+export function GarmentDetail({ garment, userId, prettify, onDirtyChange, onChanged, onDeleted, onClose }: Props) {
   const [draft, setDraft] = useState(() => draftFromGarment(garment))
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [error, setError] = useState('')
@@ -68,11 +71,7 @@ export function GarmentDetail({ garment, userId, onDirtyChange, onChanged, onDel
       </button>
       {/* One switch for every control while a change is being saved. */}
       <fieldset disabled={busy !== null} style={{ border: 'none', minWidth: 0, display: 'grid', gap: 20 }}>
-        {garment.pictureUrl && (
-          <div style={{ background: C.picture, borderRadius: 12, padding: 12 }}>
-            <img src={garment.pictureUrl} alt={garmentTitle(garment)} style={{ ...cutoutStyle, height: '42dvh' }} />
-          </div>
-        )}
+        <PrettifyPanel garment={garment} userId={userId} prettify={prettify} onChanged={onChanged} />
         <GarmentFields draft={draft} set={set} expanded />
         <div style={{ display: 'grid', gap: 12 }}>
           {error && <ErrorText>{error}</ErrorText>}

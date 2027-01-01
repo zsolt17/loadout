@@ -2,14 +2,16 @@
 // and throw on error. Writes and paid calls must call assertWritable() first.
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { assertWritable, supabase } from './supabase'
-import { editToRow, garmentToRow, outfitToRow, rowToDetails, rowToGarment, rowToOutfit } from './mappers'
-import type { GarmentRow, OutfitRow, TagsRow } from './mappers'
-import { monthStartISO, sumCosts } from '../engine/ai-spend'
+import { editToRow, garmentToRow, outfitToRow, rowToDetails, rowToGarment, rowToOutfit, rowToPrettifyJob, shownPath } from './mappers'
+import type { GarmentRow, OutfitRow, PrettifyJobRow, TagsRow } from './mappers'
+import { monthStartISO } from '../engine/ai-spend'
+import type { UsageRow } from '../engine/ai-spend'
 import type { Outfit } from '../engine/outfits'
+import type { PrettifyJob } from '../engine/prettify'
 import { parseProfile } from '../engine/style'
 import type { StyleProfile } from '../engine/style'
 import type { RawLook } from '../engine/stylist'
-import type { Garment, GarmentDetails, NewGarment } from '../engine/types'
+import type { Garment, GarmentDetails, Look, NewGarment } from '../engine/types'
 
 const BUCKET = 'garments'
 
@@ -17,14 +19,17 @@ const BUCKET = 'garments'
 export const PICTURE_LINK_SECONDS = 60 * 60
 
 const GARMENT_COLUMNS =
-  'id, name, category, subcategory, color_main, color_secondary, pattern, formality, warmth, material, brand, size, notes, photo_path, cutout_path, created_at, updated_at'
+  'id, name, category, subcategory, color_main, color_secondary, pattern, formality, warmth, material, brand, size, notes, photo_path, cutout_path, pretty_path, look, created_at, updated_at'
 
 // Keeps the HTTP status with the message; describeLoadError() needs it.
 const failure = (error: { message: string }, status: number) => Object.assign(new Error(error.message), { status })
 
+// Storage errors carry no status when the request never got an answer.
+const storageFailure = (error: { message: string }) => failure(error, (error as { status?: number }).status ?? 0)
+
 async function toGarments(rows: GarmentRow[]): Promise<Garment[]> {
   if (rows.length === 0) return []
-  const paths = rows.map((r) => r.cutout_path ?? r.photo_path)
+  const paths = rows.map(shownPath)
   // Missing pictures should not hide the wardrobe, so failures leave a null link.
   const { data } = await supabase.storage.from(BUCKET).createSignedUrls(paths, PICTURE_LINK_SECONDS)
   const links = new Map((data ?? []).map((d) => [d.path, d.signedUrl || null]))
@@ -68,8 +73,7 @@ export async function saveGarment(
   const uploadError = uploads.find((u) => u?.error)?.error
   if (uploadError) {
     await files.remove(folder)
-    // Storage errors carry no status when the request never got an answer.
-    throw failure(uploadError, (uploadError as { status?: number }).status ?? 0)
+    throw storageFailure(uploadError)
   }
   const { data, error, status } = await supabase
     .from('garments')
@@ -102,10 +106,30 @@ export async function updateGarment(id: string, garment: NewGarment): Promise<vo
 // again. The other way round, private photos could stay behind unseen.
 export async function deleteGarment(id: string, userId: string): Promise<void> {
   assertWritable()
-  const files = await supabase.storage.from(BUCKET).remove(Object.values(pictureFiles(userId, id)))
-  if (files.error) throw failure(files.error, (files.error as { status?: number }).status ?? 0)
+  const bucket = supabase.storage.from(BUCKET)
+  // Listed, because prettified pictures have names of their own.
+  const found = await bucket.list(`${userId}/${id}`)
+  if (found.error) throw storageFailure(found.error)
+  const files = await bucket.remove([
+    ...new Set([...Object.values(pictureFiles(userId, id)), ...found.data.map((f) => `${userId}/${id}/${f.name}`)]),
+  ])
+  if (files.error) throw storageFailure(files.error)
   const { error, status } = await supabase.from('garments').delete().eq('id', id)
   if (error) throw failure(error, status)
+}
+
+// Shows the prettified picture or goes back to the original look. Touches nothing else.
+export async function setLook(id: string, look: Look): Promise<Garment> {
+  assertWritable()
+  const { data, error, status } = await supabase
+    .from('garments')
+    .update({ look })
+    .eq('id', id)
+    .select(GARMENT_COLUMNS)
+    .overrideTypes<GarmentRow[], { merge: false }>()
+  if (error) throw failure(error, status)
+  assertChanged(data, 1)
+  return (await toGarments(data))[0]
 }
 
 // ---- Outfits -----------------------------------------------------------------
@@ -147,12 +171,8 @@ export async function saveStyleProfile(userId: string, profile: StyleProfile): P
 }
 
 // ---- AI jobs (paid) ----------------------------------------------------------
-async function runJob<T>(job: 'cutout' | 'tags' | 'style', add: (body: FormData) => void): Promise<T> {
-  assertWritable()
-  const body = new FormData()
-  body.append('job', job)
-  add(body)
-  const { data, error } = await supabase.functions.invoke('garment-intake', { body })
+async function callFunction<T>(name: string, body: FormData | object): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body })
   if (!error) return data as T
   if (error instanceof FunctionsHttpError) {
     const response = error.context as Response
@@ -160,6 +180,14 @@ async function runJob<T>(job: 'cutout' | 'tags' | 'style', add: (body: FormData)
     throw new Error(answer?.message ?? `The AI service failed (${response.status}).`)
   }
   throw Object.assign(new Error('The AI service could not be reached.'), { temporary: true })
+}
+
+async function runJob<T>(job: 'cutout' | 'tags' | 'style', add: (body: FormData) => void): Promise<T> {
+  assertWritable()
+  const body = new FormData()
+  body.append('job', job)
+  add(body)
+  return callFunction<T>('garment-intake', body)
 }
 
 const jpegFile = (picture: Blob) => new File([picture], 'photo.jpg', { type: 'image/jpeg' })
@@ -182,11 +210,71 @@ export async function askStylist(brief: string, sheets: Blob[]): Promise<RawLook
   return answer.looks
 }
 
-export async function getMonthlyAiSpend(): Promise<number> {
+export async function getMonthlyUsage(): Promise<UsageRow[]> {
   const { data, error, status } = await supabase
     .from('ai_usage')
-    .select('cost_usd')
+    .select('kind, cost_usd')
     .gte('created_at', monthStartISO(new Date()))
   if (error) throw failure(error, status)
-  return sumCosts(data)
+  return data
+}
+
+// ---- Prettify ----------------------------------------------------------------
+// Jobs the user still has to hear about, newest first.
+export async function getPrettifyJobs(): Promise<PrettifyJob[]> {
+  const { data, error, status } = await supabase
+    .from('prettify_jobs')
+    .select('id, garment_id, status, error, created_at')
+    .in('status', ['queued', 'running', 'ready', 'failed'])
+    .order('created_at', { ascending: false })
+    .overrideTypes<PrettifyJobRow[], { merge: false }>()
+  if (error) throw failure(error, status)
+  return data.map(rowToPrettifyJob)
+}
+
+async function prettify(action: 'start' | 'status' | 'accept' | 'reject', id: string): Promise<PrettifyJob> {
+  assertWritable()
+  return rowToPrettifyJob(await callFunction<PrettifyJobRow>('garment-prettify', { action, id }))
+}
+
+// Paid. Asking again while a job is under way returns that job.
+export const startPrettify = (garmentId: string) => prettify('start', garmentId)
+export const checkPrettify = (jobId: string) => prettify('status', jobId)
+export const rejectPrettify = (jobId: string) => prettify('reject', jobId)
+
+const prettifyFiles = (userId: string, job: PrettifyJob) => ({
+  result: `${userId}/${job.garmentId}/result-${job.id}.png`,
+  pretty: `${userId}/${job.garmentId}/pretty-${job.id}.png`,
+})
+
+// Links for the review. `pretty` exists only if the cropped result was stored before.
+export async function getPrettifyLinks(userId: string, job: PrettifyJob) {
+  const { result, pretty } = prettifyFiles(userId, job)
+  const cutout = pictureFiles(userId, job.garmentId).cutout
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls([result, pretty, cutout], PICTURE_LINK_SECONDS)
+  if (error) throw storageFailure(error)
+  const link = (path: string) => data.find((d) => d.path === path)?.signedUrl || null
+  return { result: link(result), pretty: link(pretty), cutout: link(cutout) }
+}
+
+export async function storePretty(userId: string, job: PrettifyJob, picture: Blob): Promise<void> {
+  assertWritable()
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(prettifyFiles(userId, job).pretty, picture, { contentType: 'image/png' })
+  // Already there: an earlier try stored it and its answer got lost.
+  if (error && !/exists/i.test(error.message)) throw storageFailure(error)
+}
+
+// Makes the stored picture the one to show, and returns the garment with it.
+export async function acceptPrettify(job: PrettifyJob): Promise<Garment> {
+  await prettify('accept', job.id)
+  const { data, error, status } = await supabase
+    .from('garments')
+    .select(GARMENT_COLUMNS)
+    .eq('id', job.garmentId)
+    .single()
+    .overrideTypes<GarmentRow, { merge: false }>()
+  if (error) throw failure(error, status)
+  return (await toGarments([data]))[0]
 }

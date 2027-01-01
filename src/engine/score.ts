@@ -274,6 +274,8 @@ const staple = (name: string, category: Garment['category'], colorMain: Color, f
   size: null,
   notes: null,
   pictureUrl: null,
+  look: 'cutout',
+  hasPretty: false,
   createdAt: '',
   updatedAt: '',
 })
