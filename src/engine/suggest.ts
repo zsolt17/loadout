@@ -10,12 +10,18 @@ export interface Suggestion {
   total: number
 }
 
-// Below this an outfit is not worth suggesting.
-export const GOOD_SCORE = 7
+// Below this an outfit is not worth suggesting. A correct one scores 8, so this allows two small flaws.
+export const GOOD_SCORE = 6
 
 // Many good outfits suit several occasions, so each one leans its own way: how many
 // points a full step away from its preferred formality costs.
 const LEAN = 2
+
+// Few outfits earn 9 or 10, and always the same ones. Counting those points half, with
+// a little luck of the day, keeps the plainer good outfits in the rotation.
+const CORRECT = 8
+const worth = (total: number) => Math.min(total, CORRECT) + Math.max(0, total - CORRECT) / 2
+const DAILY = 0.5
 
 // Keeps a large wardrobe quick on a phone. Which pieces take part changes with the seed.
 const MAX_PER_SLOT = 7
@@ -47,13 +53,13 @@ export function unavailable(garments: Garment[]): Need[] {
 export function suggestOutfits(garments: Garment[], occasion: Occasion, season: Season, seed: string, count: number, taste: Taste = null): Suggestion[] {
   const all = candidates(garments, occasion, season, seed)
   const best = all.reduce((max, c) => Math.max(max, c.total), 0)
-  // Variety may cost a point, not more.
+  // Variety may cost both style points, not correctness.
   let pool = all
-    .filter((c) => c.total >= Math.max(GOOD_SCORE, best - 1))
+    .filter((c) => c.total >= Math.max(GOOD_SCORE, best - 2))
+    .map((c) => ({ ...c, order: hash(seed + occasion + outfitKey(c.pieces)) }))
     .map((c) => ({
       ...c,
-      order: hash(seed + occasion + outfitKey(c.pieces)),
-      value: c.total - LEAN * Math.abs(c.formality - OCCASION_RULES[occasion].leansTo) + (taste?.(Object.values(wearing(c.pieces, garments))) ?? 0),
+      value: worth(c.total) + DAILY * (c.order / 2 ** 32) - LEAN * Math.abs(c.formality - OCCASION_RULES[occasion].leansTo) + (taste?.(Object.values(wearing(c.pieces, garments))) ?? 0),
     }))
     .filter((c) => c.value > -Infinity)
     .sort((a, b) => b.total - a.total || a.order - b.order)
@@ -73,7 +79,9 @@ export function suggestOutfits(garments: Garment[], occasion: Occasion, season: 
       const id = pieces[slot]
       if (id) used.set(id, (used.get(id) ?? 0) + 1)
     }
-    picked.push({ pieces: { ...pieces, ...accessories(pieces, garments, occasion, season, total) }, total })
+    const complete = { ...pieces, ...accessories(pieces, garments, occasion, season, total) }
+    // A tie can be the accent that earns a point.
+    picked.push({ pieces: complete, total: scoreOutfit(wearing(complete, garments), occasion, season)?.total ?? total })
   }
   return picked
 }

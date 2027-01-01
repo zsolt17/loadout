@@ -78,13 +78,17 @@ Optional and only on request, because each run costs money.
 - **Outfits point at (garment, owner).** Foreign keys ignore Row Level Security, so the owner is part of
   the key. Without it an outfit could refer to someone else's garment.
 - **A suit is one garment.** It sits in the jacket slot and covers the pants slot.
-- **The score is plain code.** `engine/score.ts` gives formality 4, colour 3, occasion 2 and season 1, so the
+- **The score is plain code.** `engine/score.ts` gives formality 3, colour 2, occasion 2, season 1 and style 2, so the
   same outfit always scores the same. A clear mistake caps it at 5. Nothing about it is stored.
+- **9 and 10 are earned.** A correct outfit has 8. Texture and accent colour add a point each, and the fit decides
+  whether both count. The limits were tuned on his wardrobe to about 1 in 20 tens. Brown is a neutral here:
+  counting it as an accent more than doubled the tens.
 - **Each occasion is a small set of rules** in `engine/occasions.ts`: accepted formality, what it leans to, and
   at most one special wish, such as a suit.
 - **Quick suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks
   good ones that repeat few garments. The date is the seed: the same all day, different tomorrow.
   Layers follow his rules: a jacket when cold, one light layer when mild, no jacket when warm.
+  The two style points count half here, plus a little luck of the day. Otherwise the same few tens always win.
   The style profile adds or takes at most 2 points, so taste chooses between good outfits only.
 - **The stylist sees the wardrobe as numbered picture sheets.** Drawn on the phone, 30 garments a sheet, which
   costs far less than one picture each. Claude answers with numbers, and `engine/stylist.ts` drops any

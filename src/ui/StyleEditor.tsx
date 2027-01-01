@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FITS, FIT_LABEL } from '../engine/garments'
 import { OCCASION_RULES } from '../engine/occasions'
 import { wearing } from '../engine/outfits'
 import type { Pieces } from '../engine/outfits'
@@ -6,8 +7,6 @@ import { seasonOf } from '../engine/score'
 import {
   BOLDNESS,
   BOLDNESS_LABEL,
-  FITS,
-  FIT_LABEL,
   MAX_NOTES,
   NO_STYLE,
   QUIZ_LENGTH,

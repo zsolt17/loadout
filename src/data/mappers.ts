@@ -15,6 +15,8 @@ export interface TagsRow {
   pattern: GarmentDetails['pattern']
   formality: GarmentDetails['formality']
   warmth: GarmentDetails['warmth']
+  surface: GarmentDetails['surface']
+  fit: GarmentDetails['fit']
   material: GarmentDetails['material']
   brand: GarmentDetails['brand']
   size: GarmentDetails['size']
@@ -47,6 +49,8 @@ export function rowToDetails(row: TagsRow): GarmentDetails {
     pattern: row.pattern,
     formality: row.formality,
     warmth: row.warmth,
+    surface: row.surface,
+    fit: row.fit,
     material: row.material,
     brand: row.brand,
     size: row.size,
@@ -79,6 +83,8 @@ export function editToRow(g: NewGarment): GarmentEditRow {
     pattern: g.pattern,
     formality: g.formality,
     warmth: g.warmth,
+    surface: g.surface,
+    fit: g.fit,
     material: g.material,
     brand: g.brand,
     size: g.size,

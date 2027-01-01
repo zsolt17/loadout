@@ -1,10 +1,11 @@
+import { FITS } from './garments'
 import { SLOTS, wearing } from './outfits'
 import type { Pieces } from './outfits'
 import { averageFormality } from './score'
 import type { Season } from './score'
 import { suggestOutfits } from './suggest'
 import type { Occasion } from './outfits'
-import type { Color, Garment } from './types'
+import type { Color, Fit, Garment } from './types'
 
 export const STYLES = ['classic', 'minimal', 'smart_casual', 'rugged', 'street', 'sporty'] as const
 export type Style = (typeof STYLES)[number]
@@ -16,10 +17,6 @@ export const STYLE_LABEL: Record<Style, string> = {
   street: 'Streetwear',
   sporty: 'Sporty',
 }
-
-export const FITS = ['slim', 'regular', 'loose'] as const
-export type Fit = (typeof FITS)[number]
-export const FIT_LABEL: Record<Fit, string> = { slim: 'Slim', regular: 'Regular', loose: 'Loose' }
 
 export const BOLDNESS = ['quiet', 'some', 'bold'] as const
 export type Boldness = (typeof BOLDNESS)[number]

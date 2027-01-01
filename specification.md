@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2027-01-01: Style counts in the score
+- A correct outfit now scores 8. The last two points are earned: one for mixed textures, one for a single accent
+  colour or three shades of one family. Loose on loose, or slim over loose, stops at 9.
+- Two new details per garment, Surface and Fit, both optional. The AI fills them in for new garments. Without them
+  an outfit loses nothing but cannot earn the points, and "Why?" says what to fill in.
+- Style points count only once the outfit suits the weather.
+- On his wardrobe about 1 in 20 everyday outfits gets a 10, instead of 1 in 5.
+- Suggestions start at 6 on the new scale, and plainer good outfits stay in the rotation.
+- New: migration 0008 (`garments.surface`, `garments.fit`).
+
 ## 2027-01-01: Prettify
 - "Prettify picture" on a garment turns its photo into a clean product picture, for about 4 cents. It is offered
   after adding a garment too, and never runs by itself.

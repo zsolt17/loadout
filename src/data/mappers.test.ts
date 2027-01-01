@@ -12,6 +12,8 @@ const garment: NewGarment = {
   pattern: 'solid',
   formality: 4,
   warmth: 'all',
+  surface: 'leather',
+  fit: null,
   material: 'leather',
   brand: null,
   size: '43',

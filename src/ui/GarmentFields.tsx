@@ -4,12 +4,17 @@ import {
   CATEGORY_LABEL,
   COLORS,
   COLOR_LABEL,
+  FITS,
+  FIT_LABEL,
   FORMALITIES,
   FORMALITY_LABEL,
   PATTERNS,
   PATTERN_LABEL,
+  SURFACES,
+  SURFACE_LABEL,
   WARMTHS,
   WARMTH_LABEL,
+  hasFit,
 } from '../engine/garments'
 import type { GarmentDraft } from '../engine/types'
 import { C, SWATCH, btnSecondary, inp, lbl } from './theme'
@@ -29,6 +34,10 @@ export function GarmentFields({ draft, set, expanded }: {
       <Choice label="Pattern" values={PATTERNS} labels={PATTERN_LABEL} value={draft.pattern} onChange={(v) => set('pattern', v)} />
       <Choice label="Formality" values={FORMALITIES} labels={FORMALITY_LABEL} value={draft.formality} onChange={(v) => set('formality', v)} />
       <Choice label="Season" values={WARMTHS} labels={WARMTH_LABEL} value={draft.warmth} onChange={(v) => set('warmth', v)} />
+      <Choice label="Surface (tap again to clear)" values={SURFACES} labels={SURFACE_LABEL} value={draft.surface} onChange={(v) => set('surface', v === draft.surface ? null : v)} />
+      {hasFit(draft.category) && (
+        <Choice label="Fit (tap again to clear)" values={FITS} labels={FIT_LABEL} value={draft.fit} onChange={(v) => set('fit', v === draft.fit ? null : v)} />
+      )}
       <Text label="Name" value={draft.name} onChange={(v) => set('name', v)} />
       <details open={expanded}>
         <summary style={{ color: C.muted, minHeight: 44, lineHeight: '44px', cursor: 'pointer' }}>More details (optional)</summary>

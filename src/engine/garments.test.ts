@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { VALUES } from '../../supabase/functions/garment-intake/tags.ts'
-import { CATEGORIES, COLORS, FORMALITIES, PATTERNS, WARMTHS, garmentTitle } from './garments'
+import { CATEGORIES, COLORS, FITS, FORMALITIES, PATTERNS, SURFACES, WARMTHS, garmentTitle } from './garments'
 
-const sql = ['0001_init', '0002_add_garments'].map((f) => readFileSync(`supabase/migrations/${f}.sql`, 'utf8')).join('\n')
+const sql = ['0001_init', '0002_add_garments', '0008_surface_fit'].map((f) => readFileSync(`supabase/migrations/${f}.sql`, 'utf8')).join('\n')
 
 function checkValues(column: string): string[] {
   const list = sql.match(new RegExp(`check \\(${column} in \\(([^)]*)\\)`))?.[1] ?? ''
@@ -16,6 +16,8 @@ describe('value lists match the database constraints', () => {
     ['color_secondary', COLORS],
     ['pattern', PATTERNS],
     ['warmth', WARMTHS],
+    ['surface', SURFACES],
+    ['fit', FITS],
   ])('%s', (column, values) => expect(checkValues(column)).toEqual([...values]))
 })
 
@@ -26,6 +28,8 @@ it('value lists match the edge function', () => {
     pattern: [...PATTERNS],
     formality: [...FORMALITIES],
     warmth: [...WARMTHS],
+    surface: [...SURFACES],
+    fit: [...FITS],
   })
 })
 

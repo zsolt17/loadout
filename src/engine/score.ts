@@ -1,8 +1,8 @@
-import { COLOR_LABEL, garmentTitle } from './garments'
+import { COLOR_LABEL, SURFACE_LABEL, garmentTitle, hasFit } from './garments'
 import { OCCASION_RULES } from './occasions'
 import { OCCASIONS, OCCASION_LABEL, SLOTS, SLOT_LABEL, choicesFor, putOn, wearing, wearsSuit } from './outfits'
 import type { Need, Occasion, Pieces, Slot, Wearing } from './outfits'
-import type { Color, Formality, Garment } from './types'
+import type { Color, Formality, Garment, Surface } from './types'
 
 export const SEASONS = ['cold', 'mild', 'warm'] as const
 export type Season = (typeof SEASONS)[number]
@@ -49,6 +49,15 @@ const NEAR_MISSES: readonly (readonly [Color, Color])[] = [
 // Everything else is a neutral that combines freely.
 const STRONG_COLORS: readonly Color[] = ['green', 'burgundy', 'red', 'other']
 
+// Colours that stand out. Brown does not: like navy or khaki it goes with everything.
+const ACCENTS: readonly Color[] = [...STRONG_COLORS, 'olive', 'light_blue']
+
+// Three shades of one family look as deliberate as one accent.
+const FAMILIES: readonly { name: string; shades: readonly Color[] }[] = [
+  { name: 'brown and green', shades: ['olive', 'khaki', 'beige', 'brown'] },
+  { name: 'blue', shades: ['navy', 'blue', 'light_blue'] },
+]
+
 // Only leather tones have to match. A white sneaker goes with any belt.
 const LEATHER: Partial<Record<Color, 'black' | 'brown'>> = {
   black: 'black',
@@ -72,7 +81,9 @@ export function missingSlots(worn: Wearing): Need[] {
 // to suit one of them.
 export function scoreOutfit(worn: Wearing, occasion: Occasion | null, season: Season): Score | null {
   if (missingSlots(worn).length > 0) return null
-  const results = [formalityPart(worn), colorPart(worn), occasionPart(worn, occasion), seasonPart(worn, season)]
+  const weather = seasonPart(worn, season)
+  const style = weather.part.points > 0 ? stylePart(worn) : WEATHER_FIRST
+  const results = [formalityPart(worn), colorPart(worn), occasionPart(worn, occasion), weather, style]
   const sum = results.reduce((n, r) => n + r.part.points, 0)
   const mistake = results.some((r) => r.mistake)
   return { total: mistake ? Math.min(sum, MISTAKE_CAP) : sum, mistake, parts: results.map((r) => r.part) }
@@ -115,7 +126,7 @@ function formalityPart(worn: Wearing): Result {
   if (gap >= 2 && problems.length === 0) {
     problems.push(`Far apart: ${garmentTitle(low)} (${LEVEL[low.formality]}) and ${garmentTitle(high)} (${LEVEL[high.formality]})`)
   }
-  return result('Formality', 4, mistake ? 4 : gap >= 2 ? 2 : 0, problems, 'The pieces belong together', mistake)
+  return result('Formality', 3, mistake ? 3 : gap >= 2 ? 2 : 0, problems, 'The pieces belong together', mistake)
 }
 
 function colorPart(worn: Wearing): Result {
@@ -149,7 +160,7 @@ function colorPart(worn: Wearing): Result {
   const strong = [...new Set(wornList(worn).map((g) => g.colorMain))].filter((c) => STRONG_COLORS.includes(c))
   if (strong.length > 1) problems.push(`Too many strong colours: ${strong.map((c) => COLOR_LABEL[c].toLowerCase()).join(', ')}`)
 
-  return result('Colour and pattern', 3, problems.length, problems, 'The colours work together')
+  return result('Colour and pattern', 2, problems.length, problems, 'The colours work together')
 }
 
 const isPair = (a: Color, b: Color, x: Color, y: Color) => (a === x && b === y) || (a === y && b === x)
@@ -215,6 +226,76 @@ function seasonPart(worn: Wearing, season: Season): Result {
   return result('Season', 1, problems.length, problems, `Right for ${season} weather`)
 }
 
+// Outdoor shells look as plain as cotton from a distance.
+const look = (s: Surface): Surface => (s === 'technical' ? 'smooth' : s)
+
+const WEATHER_FIRST: Result = { mistake: false, part: { label: 'Style', max: 2, points: 0, reasons: ['Counts once the outfit suits the weather'] } }
+
+// A correct outfit gets 8. These two points are for more than that: one for
+// contrast of texture, one for a deliberate colour, and both only when the
+// proportions work. What is not known costs nothing, but earns nothing either.
+function stylePart(worn: Wearing): Result {
+  const upper = worn.mid ?? worn.top ?? worn.base
+  // What shows. Shoes are left out: almost any pair would count as another texture.
+  const layers = [worn.outer, upper, wearsSuit(worn) ? undefined : worn.bottom].filter((g) => g !== undefined)
+  const texture = textureReason(layers)
+  const accent = accentReason([...layers, ...(worn.tie ? [worn.tie] : [])], worn.shoes)
+  const fit = fitProblem(worn, layers)
+  const earned = Number(texture.earned) + Number(accent.earned)
+  return {
+    mistake: false,
+    part: {
+      label: 'Style',
+      max: 2,
+      points: fit ? Math.min(earned, 1) : earned,
+      reasons: [texture.text, accent.text, fit ?? 'The proportions work'],
+    },
+  }
+}
+
+interface Earned {
+  earned: boolean
+  text: string
+}
+
+function textureReason(layers: Garment[]): Earned {
+  const surfaces = [...new Set(layers.flatMap((g) => g.surface ?? []))]
+  if (new Set(surfaces.map(look)).size > 1) {
+    return { earned: true, text: `Mixed textures: ${surfaces.map((s) => SURFACE_LABEL[s].toLowerCase()).join(', ')}` }
+  }
+  const unknown = layers.filter((g) => !g.surface)
+  if (unknown.length > 0) return { earned: false, text: `Surface not filled in: ${unknown.map(garmentTitle).join(', ')}` }
+  return { earned: false, text: 'Little contrast in texture, such as denim with knit' }
+}
+
+function accentReason(visible: Garment[], shoes: Garment | undefined): Earned {
+  const accents = visible.filter((g) => ACCENTS.includes(g.colorMain))
+  const [only] = accents
+  if (accents.length === 1 && only.category !== 'pants' && only.category !== 'sweatpants') {
+    return { earned: true, text: `One accent: ${garmentTitle(only)}` }
+  }
+  const shades = new Set([...visible, ...(shoes ? [shoes] : [])].map((g) => g.colorMain))
+  const family = FAMILIES.find((f) => f.shades.filter((c) => shades.has(c)).length >= 3 && accents.every((g) => f.shades.includes(g.colorMain)))
+  if (family) return { earned: true, text: `Shades of ${family.name}` }
+  return { earned: false, text: accents.length > 1 ? 'More than one accent colour' : 'No accent colour above the waist' }
+}
+
+// What keeps an outfit from a 10, or null when the proportions work.
+function fitProblem(worn: Wearing, layers: Garment[]): string | null {
+  const upper = worn.mid ?? worn.top ?? worn.base
+  const pairs: [Garment | undefined, Garment | undefined][] = [
+    [worn.outer, upper],
+    [worn.mid, worn.top ?? worn.base],
+  ]
+  const tight = pairs.find(([over, under]) => over?.fit === 'slim' && under?.fit === 'loose')
+  if (tight) return `Slim over loose: ${tight.map((g) => garmentTitle(g!)).join(' over ')}`
+  if (upper?.fit === 'loose' && worn.bottom?.fit === 'loose' && !wearsSuit(worn)) {
+    return `Loose on loose: ${garmentTitle(upper)} and ${garmentTitle(worn.bottom)}`
+  }
+  const unknown = layers.filter((g) => hasFit(g.category) && !g.fit)
+  return unknown.length > 0 ? `Fit not filled in: ${unknown.map(garmentTitle).join(', ')}` : null
+}
+
 // ---- Suggestions --------------------------------------------------------------
 export interface Swap {
   slot: Slot
@@ -259,7 +340,7 @@ export function bestSwap(
 }
 
 // Basics in his palette, only named when nothing he owns helps.
-const staple = (name: string, category: Garment['category'], colorMain: Color, formality: Formality): Garment => ({
+const staple = (name: string, category: Garment['category'], colorMain: Color, formality: Formality, surface: Surface): Garment => ({
   id: `staple ${name}`,
   name,
   category,
@@ -269,6 +350,8 @@ const staple = (name: string, category: Garment['category'], colorMain: Color, f
   colorSecondary: null,
   pattern: 'solid',
   warmth: 'all',
+  surface,
+  fit: hasFit(category) ? 'regular' : null,
   material: null,
   brand: null,
   size: null,
@@ -281,17 +364,17 @@ const staple = (name: string, category: Garment['category'], colorMain: Color, f
 })
 
 export const STAPLES: readonly Garment[] = [
-  staple('a black belt', 'belt', 'black', 4),
-  staple('a brown belt', 'belt', 'brown', 4),
-  staple('white sneakers', 'shoes', 'white', 3),
-  staple('black Oxford shoes', 'shoes', 'black', 5),
-  staple('a grey pullover', 'pullover', 'grey', 4),
-  staple('a navy pullover', 'pullover', 'navy', 4),
-  staple('a white T-shirt', 'tshirt', 'white', 3),
-  staple('a white shirt', 'shirt', 'white', 4),
-  staple('an olive jacket', 'jacket', 'olive', 3),
-  staple('light blue jeans', 'pants', 'light_blue', 3),
-  staple('a navy chino', 'pants', 'navy', 4),
+  staple('a black belt', 'belt', 'black', 4, 'leather'),
+  staple('a brown belt', 'belt', 'brown', 4, 'leather'),
+  staple('white sneakers', 'shoes', 'white', 3, 'leather'),
+  staple('black Oxford shoes', 'shoes', 'black', 5, 'leather'),
+  staple('a grey pullover', 'pullover', 'grey', 4, 'knit'),
+  staple('a navy pullover', 'pullover', 'navy', 4, 'knit'),
+  staple('a white T-shirt', 'tshirt', 'white', 3, 'smooth'),
+  staple('a white shirt', 'shirt', 'white', 4, 'smooth'),
+  staple('an olive jacket', 'jacket', 'olive', 3, 'smooth'),
+  staple('light blue jeans', 'pants', 'light_blue', 3, 'denim'),
+  staple('a navy chino', 'pants', 'navy', 4, 'smooth'),
 ]
 
 export interface Missing {
@@ -299,10 +382,13 @@ export interface Missing {
   total: number
 }
 
+// A correct outfit has 8, so this is more than one small flaw.
+const REALLY_OFF = 6
+
 // What to buy for an outfit that is really off, when nothing he owns helps.
 export function missingPiece(pieces: Pieces, garments: Garment[], occasion: Occasion | null, season: Season): Missing | null {
   const now = scoreOutfit(wearing(pieces, garments), occasion, season)
-  if (!now || now.total > 7 || bestSwap(pieces, garments, occasion, season)) return null
+  if (!now || now.total > REALLY_OFF || bestSwap(pieces, garments, occasion, season)) return null
   const swap = bestSwap(pieces, [...garments, ...STAPLES], occasion, season, STAPLES)
   return swap?.to ? { name: garmentTitle(swap.to), total: swap.total } : null
 }

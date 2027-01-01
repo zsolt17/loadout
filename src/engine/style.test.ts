@@ -8,7 +8,7 @@ import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
   id: name, name, category, colorMain, formality, subcategory: null, colorSecondary: null, pattern: 'solid',
-  warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
+  warmth: 'all', surface: null, fit: null, material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
 })
 const wardrobe = [
   make('white tee', 'tshirt', 'white', 3), make('black tee', 'tshirt', 'black', 3), make('white shirt', 'shirt', 'white', 4),
@@ -60,10 +60,12 @@ describe('taste', () => {
   })
   it('changes what is suggested first', () => {
     const jackets = [...wardrobe, make('navy jacket', 'jacket', 'navy', 3)]
-    const first = (styles: ('classic' | 'rugged')[]) =>
-      suggestOutfits(jackets, 'casual', 'mild', 'd', 1, tasteFrom({ ...NO_STYLE, styles }, jackets))[0].pieces
-    expect(idsOf(first(['rugged'])).some((id) => /olive|field/.test(id))).toBe(true)
-    expect(idsOf(first(['classic'])).some((id) => /olive|field/.test(id))).toBe(false)
+    const week = (style: 'classic' | 'rugged', kind: RegExp) =>
+      ['1', '2', '3', '4', '5', '6', '7'].flatMap((day) =>
+        idsOf(suggestOutfits(jackets, 'casual', 'mild', day, 1, tasteFrom({ ...NO_STYLE, styles: [style] }, jackets))[0].pieces).filter((id) => kind.test(id))
+      ).length
+    expect(week('rugged', /olive|field|khaki/)).toBeGreaterThan(week('classic', /olive|field|khaki/))
+    expect(week('classic', /shirt|pullover|chino|boots/)).toBeGreaterThan(week('rugged', /shirt|pullover|chino|boots/))
   })
 })
 

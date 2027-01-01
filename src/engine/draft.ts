@@ -1,3 +1,4 @@
+import { hasFit } from './garments'
 import type { Garment, GarmentDetails, GarmentDraft, NewGarment } from './types'
 
 export const EMPTY_DRAFT: GarmentDraft = {
@@ -9,6 +10,8 @@ export const EMPTY_DRAFT: GarmentDraft = {
   pattern: null,
   formality: null,
   warmth: null,
+  surface: null,
+  fit: null,
   material: '',
   brand: '',
   size: '',
@@ -63,6 +66,8 @@ export function toNewGarment(draft: GarmentDraft): NewGarment | null {
     pattern,
     formality,
     warmth,
+    surface: draft.surface,
+    fit: hasFit(category) ? draft.fit : null,
     colorSecondary: draft.colorSecondary,
     name: textOrNull(draft.name),
     subcategory: textOrNull(draft.subcategory),
@@ -81,6 +86,8 @@ export function draftFromGarment(g: Garment): GarmentDraft {
     pattern: g.pattern,
     formality: g.formality,
     warmth: g.warmth,
+    surface: g.surface,
+    fit: g.fit,
     name: g.name ?? '',
     subcategory: g.subcategory ?? '',
     material: g.material ?? '',

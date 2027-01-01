@@ -1,9 +1,9 @@
-import { CATEGORIES, COLOR_LABEL, WARMTH_LABEL, garmentTitle } from './garments'
+import { CATEGORIES, COLOR_LABEL, FIT_LABEL, SURFACE_LABEL, WARMTH_LABEL, garmentTitle } from './garments'
 import { NO_PIECES, OCCASION_EXAMPLES, OCCASION_LABEL, SLOTS, SLOT_CATEGORIES, currentOccasion, outfitKey, wearing, wearsSuit } from './outfits'
 import type { Occasion, Pieces } from './outfits'
 import { SEASONS, missingSlots } from './score'
 import type { Season } from './score'
-import { BOLDNESS_LABEL, FIT_LABEL, STYLE_LABEL } from './style'
+import { BOLDNESS_LABEL, STYLE_LABEL } from './style'
 import type { StyleProfile } from './style'
 import type { Garment } from './types'
 
@@ -108,6 +108,8 @@ export function buildBrief(list: Garment[], { occasion, season, profile, seen }:
       [g.colorMain, g.colorSecondary].flatMap((c) => (c ? COLOR_LABEL[c].toLowerCase() : [])).join(' and ') + (g.pattern === 'solid' ? '' : `, ${g.pattern}`),
       `formality ${g.formality} of 5`,
       WARMTH_LABEL[g.warmth].toLowerCase(),
+      g.surface && `${SURFACE_LABEL[g.surface].toLowerCase()} surface`,
+      g.fit && `${FIT_LABEL[g.fit].toLowerCase()} fit`,
       g.material,
     ]
       .filter(Boolean)

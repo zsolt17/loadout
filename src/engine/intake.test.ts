@@ -4,7 +4,7 @@ import type { Garment, GarmentDetails, NewGarment } from './types'
 
 const details: GarmentDetails = {
   name: 'Navy chino', category: 'pants', subcategory: null, colorMain: 'navy', colorSecondary: null, pattern: 'solid',
-  formality: 4, warmth: 'mid', material: null, brand: null, size: null,
+  formality: 4, warmth: 'mid', surface: null, fit: null, material: null, brand: null, size: null,
 }
 const photo = () => new Blob(['photo'])
 const temporary = Object.assign(new Error('gone'), { temporary: true })

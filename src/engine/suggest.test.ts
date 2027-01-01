@@ -5,7 +5,7 @@ import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
   id: name, name, category, colorMain, formality, subcategory: null, colorSecondary: null, pattern: 'solid',
-  warmth: 'all', material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
+  warmth: 'all', surface: null, fit: null, material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
 })
 const wardrobe = [
   make('white tee', 'tshirt', 'white', 3), make('black tee', 'tshirt', 'black', 3), make('white shirt', 'shirt', 'white', 4),
@@ -107,6 +107,14 @@ it('matches the belt to the shoes', () => {
 it('adds a tie to a suit in the evening', () => {
   const list = suggestOutfits([suit, tie, ...wardrobe.filter((g) => ['white shirt', 'black boots'].includes(g.id))], 'evening', 'cold', 'd', 3)
   expect(list[0].pieces).toMatchObject({ outer: 'suit', top: 'white shirt', bottom: null, tie: 'tie' })
+})
+
+it('shows the real score when a tie earns a point', () => {
+  const red = make('red tie', 'tie', 'burgundy', 5)
+  const all = [suit, red, ...wardrobe.filter((g) => ['white shirt', 'black boots'].includes(g.id))]
+  const [first] = suggestOutfits(all, 'evening', 'cold', 'd', 1)
+  expect(first.pieces.tie).toBe('red tie')
+  expect(first.total).toBe(scoreOutfit(wearing(first.pieces, all), 'evening', 'cold')?.total)
 })
 
 it('says what is not available, and suggests nothing bad', () => {

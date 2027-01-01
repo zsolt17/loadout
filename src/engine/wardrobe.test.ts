@@ -12,6 +12,8 @@ const garment = (id: string, over: Partial<Garment> = {}): Garment => ({
   pattern: 'solid',
   formality: 3,
   warmth: 'all',
+  surface: null,
+  fit: null,
   material: null,
   brand: null,
   size: null,

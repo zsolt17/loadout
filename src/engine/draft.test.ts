@@ -10,6 +10,8 @@ const details: GarmentDetails = {
   pattern: 'solid',
   formality: 4,
   warmth: 'mid',
+  surface: null,
+  fit: null,
   material: null,
   brand: null,
   size: null,
@@ -35,6 +37,12 @@ it('a retake drops the old AI answer but keeps the user\'s own', () => {
 it('names what is missing and refuses to save until it is chosen', () => {
   expect(missingFields(EMPTY_DRAFT)).toEqual(['category', 'main colour', 'pattern', 'formality', 'season'])
   expect(toNewGarment(EMPTY_DRAFT)).toBeNull()
+})
+
+it('saves a fit only for what has one', () => {
+  const draft = { ...applyDetails(EMPTY_DRAFT, details, new Set()), fit: 'slim' as const, surface: 'denim' as const }
+  expect(toNewGarment(draft)).toMatchObject({ fit: 'slim', surface: 'denim' })
+  expect(toNewGarment({ ...draft, category: 'shoes' })).toMatchObject({ fit: null, surface: 'denim' })
 })
 
 it('saves blank text as null', () => {

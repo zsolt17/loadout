@@ -9,6 +9,8 @@ const good = {
   pattern: 'solid',
   formality: 4,
   warmth: 'all',
+  surface: 'leather',
+  fit: null,
   material: 'leather',
   brand: null,
   size: null,
@@ -19,6 +21,8 @@ it('accepts a complete answer', () => expect(parseTags(JSON.stringify(good))).to
 it.each([
   ['an unknown colour', { ...good, color_main: 'pink' }],
   ['formality off the scale', { ...good, formality: 6 }],
+  ['an unknown surface', { ...good, surface: 'velvet' }],
+  ['an unknown fit', { ...good, fit: 'baggy' }],
   ['a missing field', { ...good, brand: undefined }],
 ])('rejects %s', (_, answer) => expect(parseTags(JSON.stringify(answer))).toBeNull())
 

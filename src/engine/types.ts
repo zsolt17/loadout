@@ -1,10 +1,12 @@
-import type { CATEGORIES, COLORS, FORMALITIES, PATTERNS, WARMTHS } from './garments'
+import type { CATEGORIES, COLORS, FITS, FORMALITIES, PATTERNS, SURFACES, WARMTHS } from './garments'
 
 export type Category = (typeof CATEGORIES)[number]
 export type Color = (typeof COLORS)[number]
 export type Pattern = (typeof PATTERNS)[number]
 export type Formality = (typeof FORMALITIES)[number]
 export type Warmth = (typeof WARMTHS)[number]
+export type Surface = (typeof SURFACES)[number]
+export type Fit = (typeof FITS)[number]
 
 // Which picture of a garment is shown. "cutout" is the original look.
 export type Look = 'cutout' | 'pretty'
@@ -20,6 +22,8 @@ export interface GarmentDetails {
   pattern: Pattern
   formality: Formality
   warmth: Warmth
+  surface: Surface | null // null: not known yet
+  fit: Fit | null // null: not known yet, or the category has none
   material: string | null
   brand: string | null
   size: string | null
@@ -50,6 +54,8 @@ export interface GarmentDraft {
   pattern: Pattern | null
   formality: Formality | null
   warmth: Warmth | null
+  surface: Surface | null
+  fit: Fit | null
   material: string
   brand: string
   size: string

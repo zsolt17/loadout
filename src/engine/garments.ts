@@ -1,4 +1,4 @@
-import type { Category, Color, Formality, Garment, Pattern, Warmth } from './types'
+import type { Category, Color, Fit, Formality, Garment, Pattern, Surface, Warmth } from './types'
 
 // These lists mirror the CHECK constraints in supabase/migrations and the edge
 // function's tags.ts (both tested).
@@ -41,6 +41,14 @@ export const PATTERNS = ['solid', 'stripe', 'check', 'print', 'other'] as const
 export const FORMALITIES = [1, 2, 3, 4, 5] as const
 
 export const WARMTHS = ['summer', 'mid', 'winter', 'all'] as const
+
+// How the outside looks and feels, which is not the same as the fibre.
+export const SURFACES = ['smooth', 'knit', 'denim', 'leather', 'suede', 'fleece', 'quilted', 'technical'] as const
+
+export const FITS = ['slim', 'regular', 'loose'] as const
+
+// Shoes, belts and ties have no cut that matters to an outfit.
+export const hasFit = (category: Category | null) => category !== 'shoes' && category !== 'belt' && category !== 'tie'
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   tshirt: 'T-shirt',
@@ -112,6 +120,19 @@ export const WARMTH_LABEL: Record<Warmth, string> = {
   winter: 'Winter',
   all: 'All year',
 }
+
+export const SURFACE_LABEL: Record<Surface, string> = {
+  smooth: 'Smooth',
+  knit: 'Knit',
+  denim: 'Denim',
+  leather: 'Leather',
+  suede: 'Suede',
+  fleece: 'Fleece',
+  quilted: 'Quilted',
+  technical: 'Technical',
+}
+
+export const FIT_LABEL: Record<Fit, string> = { slim: 'Slim', regular: 'Regular', loose: 'Loose' }
 
 // A name is optional, so fall back to the category.
 export function garmentTitle(g: Pick<Garment, 'name' | 'category'>): string {
