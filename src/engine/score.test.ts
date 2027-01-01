@@ -86,6 +86,16 @@ describe('colour', () => {
   it('judges what is visible: the pullover, not the T-shirt under it', () => {
     expect(points([blackTee, pullover, chino, boots])?.[1]).toBe(2)
   })
+  it('judges a shirt under a pullover too, because its collar shows', () => {
+    const oliveShirt = { ...shirt, id: 'olive shirt', name: 'olive shirt', colorMain: 'olive' as const }
+    const oliveTee = { ...tee, name: 'olive tee', colorMain: 'olive' as const }
+    const clash = [oliveShirt, green, denim, boots]
+    expect(reasons(clash)).toContain('Almost the same shade: green pullover and olive shirt')
+    expect(reasons(clash)).toContain('More than one accent colour')
+    expect(score(clash)?.total).toBe(8)
+    expect(score([shirt, green, denim, boots])?.total).toBe(10)
+    expect(score([oliveTee, green, denim, boots])?.total).toBe(10)
+  })
   it('matches belt and leather shoes, but not sneakers', () => {
     expect(reasons([tee, jeans, boots, brownBelt])).toContain('The belt is brown, the shoes are black')
     expect(points([tee, jeans, sneakers, brownBelt])?.[1]).toBe(2)

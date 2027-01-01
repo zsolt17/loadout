@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2027-01-01: Shirt colour under a pullover
+- A shirt in almost the same shade as the pullover over it, such as olive under green, now costs a colour point. It
+  also counts as a second accent. T-shirts under a pullover are still ignored, because they hardly show.
+
 ## 2027-01-01: Stylist apart, six ideas, outfits around one garment
 - The stylist has its own view, opened from Suggest. Every search is kept there with its weather, occasion and date,
   and can be opened, regenerated or removed. Regenerating replaces its outfits only once the new ones have arrived.

@@ -151,6 +151,8 @@ function colorPart(worn: Wearing): Result {
     const close = [upper, lower].find((g) => g && nearMiss(g.colorMain, jacket.colorMain))
     if (close) problems.push(almostMatch(jacket, close))
   }
+  const shirt = clashingShirt(worn)
+  if (shirt && worn.mid) problems.push(almostMatch(worn.mid, shirt))
 
   const belt = worn.belt && LEATHER[worn.belt.colorMain]
   const shoes = worn.shoes && LEATHER[worn.shoes.colorMain]
@@ -167,6 +169,8 @@ function colorPart(worn: Wearing): Result {
 
 const isPair = (a: Color, b: Color, x: Color, y: Color) => (a === x && b === y) || (a === y && b === x)
 const nearMiss = (a: Color, b: Color) => NEAR_MISSES.some(([x, y]) => isPair(a, b, x, y))
+// The collar and hem of a shirt show under a pullover. A T-shirt hardly does.
+const clashingShirt = ({ top, mid }: Wearing) => (top && mid && nearMiss(top.colorMain, mid.colorMain) ? top : undefined)
 const almostMatch = (a: Garment, b: Garment) => `Almost the same shade: ${garmentTitle(a)} and ${garmentTitle(b)}`
 
 // Nobody is overdressed in a T-shirt.
@@ -241,7 +245,8 @@ function stylePart(worn: Wearing): Result {
   // What shows. Shoes are left out: almost any pair would count as another texture.
   const layers = [worn.outer, upper, wearsSuit(worn) ? undefined : worn.bottom].filter((g) => g !== undefined)
   const texture = textureReason(layers)
-  const accent = accentReason([...layers, ...(worn.tie ? [worn.tie] : [])], worn.shoes)
+  // An olive collar spoils a green pullover as the one accent.
+  const accent = accentReason([...layers, worn.tie, clashingShirt(worn)].filter((g) => g !== undefined), worn.shoes)
   const fit = fitProblem(worn, layers)
   const earned = Number(texture.earned) + Number(accent.earned)
   return {
