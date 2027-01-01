@@ -1,6 +1,6 @@
 import { NO_PIECES, putOn, wearing } from './outfits'
 import type { Occasion } from './outfits'
-import { STAPLES, bestSwap, missingPiece, missingSlots, scoreOutfit, seasonOf, swapText } from './score'
+import { STAPLES, bestSwap, missingPiece, missingSlots, scoreOutfit, seasonOf, swapText, upgrades } from './score'
 import type { Season } from './score'
 import { SLOT_CATEGORIES, SLOTS } from './outfits'
 import type { Category, Color, Formality, Garment } from './types'
@@ -213,15 +213,42 @@ describe('suggestions', () => {
   it('has nothing to add when no other piece does better', () => {
     expect(bestSwap(dress(shirt, chino, boots), [shirt, chino, boots, jeans], 'office', 'mild')).toBeNull()
   })
-  it('finds the piece that lifts a correct outfit, and buys nothing for it', () => {
+  it('finds the piece that lifts a correct outfit, or names one to buy', () => {
     const swap = bestSwap(dress(shirt, chino, boots), [shirt, chino, boots, green], 'office', 'mild')
     expect(swap).toMatchObject({ to: { id: 'green pullover' }, total: 10 })
-    expect(missingPiece(dress(shirt, chino, boots), [shirt, chino, boots], 'office', 'mild')).toBeNull()
+    expect(missingPiece(dress(shirt, chino, boots), [shirt, chino, boots], 'office', 'mild')).toEqual({ name: 'light blue jeans', total: 9 })
   })
   it('names a missing piece only when nothing owned helps', () => {
     const pieces = dress(suit, shirt, sneakers)
     expect(missingPiece(pieces, [suit, shirt, sneakers], 'evening', 'mild')).toEqual({ name: 'black Oxford shoes', total: 8 })
     expect(missingPiece(pieces, [suit, shirt, sneakers, oxfords], 'evening', 'mild')).toBeNull()
+  })
+  it('offers the next steps with the reason, one per slot', () => {
+    const all = [shirt, chino, boots, green, denim, make('olive pullover', 'pullover', 'olive', 4, { surface: 'knit', fit: 'regular' })]
+    const steps = upgrades(dress(shirt, chino, boots), all, 'office', 'mild')
+    expect(steps.map((u) => [u.changes.map(swapText), u.total])).toEqual([[['Add green pullover'], 10], [['Swap navy chino for jeans'], 9]])
+    expect(steps[0].why).toBe('Mixed textures: knit, smooth')
+    expect(upgrades(dress(shirt, green, chino, boots), all, 'office', 'mild')).toEqual([])
+  })
+  it('combines two changes when one is not enough', () => {
+    const black = make('black pullover', 'pullover', 'black', 4, { surface: 'knit', fit: 'regular' })
+    const parka = make('parka', 'jacket', 'black', 3, { warmth: 'winter', surface: 'technical', fit: 'regular' })
+    const [first, second] = upgrades(dress(tee, black, denim, boots), [tee, black, denim, boots, green, parka], 'casual', 'cold')
+    expect(first.changes.map(swapText)).toEqual(['Swap black pullover for green pullover', 'Add parka'])
+    expect(first).toMatchObject({ total: 10, why: 'Right for cold weather. Mixed textures: technical, knit, denim' })
+    expect(second).toMatchObject({ total: 9 })
+  })
+  it('never advises a layer when it is warm, nor a second one when it is mild', () => {
+    const all = [tee, green, olive, denim, boots, make('olive tee', 'tshirt', 'olive', 3, { surface: 'smooth', fit: 'regular' })]
+    const layers = (pieces: Garment[], season: Season) =>
+      upgrades(dress(...pieces), all, 'casual', season).flatMap((u) => u.changes).filter((c) => c.to && (c.slot === 'outer' || c.slot === 'mid'))
+    expect(layers([tee, denim, boots], 'warm')).toEqual([])
+    expect(upgrades(dress(tee, denim, boots), all, 'casual', 'warm')[0].changes.map(swapText)).toEqual(['Swap white tee for olive tee'])
+    expect(layers([tee, pullover, denim, boots], 'mild').every((c) => c.slot === 'mid')).toBe(true)
+  })
+  it('names a suit when a formal outfit needs one', () => {
+    const owned = [green, shirt, chino, boots]
+    expect(missingPiece(dress(...owned), owned, 'formal', 'mild')?.name).toBe('a charcoal suit')
   })
   it('keeps staples apart from real garments', () => expect(STAPLES.every((g) => g.id.startsWith('staple '))).toBe(true))
 })

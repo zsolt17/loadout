@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react'
 import { NEED_LABEL } from '../engine/outfits'
 import type { Need } from '../engine/outfits'
-import { SEASONS, SEASON_LABEL, swapText } from '../engine/score'
-import type { Missing, Score, Season, Swap } from '../engine/score'
+import { MAX_SCORE, SEASONS, SEASON_LABEL, swapText } from '../engine/score'
+import type { Change, Missing, Score, Season, Upgrade } from '../engine/score'
 import { Choice } from './GarmentFields'
-import { C, btnPrimary, btnSecondary } from './theme'
+import { C, btnSecondary, lbl } from './theme'
 
 const scoreColor = (score: Score) => (score.mistake ? C.error : C.text)
 
@@ -38,27 +38,56 @@ export function ScoreBar({ score, missing, open, onToggle }: {
   )
 }
 
-// Takes the place of the flat lay while open, so it needs no scrolling about.
-export function ScorePanel({ score, swap, missing, season, onSeason, onSwap }: {
+// Right below the outfit: what to change to score higher, and why that helps.
+export function NextStep({ score, options, missing, onApply }: {
   score: Score
-  swap: Swap | null
+  options: Upgrade[]
   missing: Missing | null
+  onApply: (changes: Change[]) => void
+}) {
+  if (score.total === MAX_SCORE) return <p style={{ color: C.muted, fontSize: 14 }}>A full 10. Nothing left to improve.</p>
+  return (
+    <div role="group" aria-label="Next step">
+      <div style={lbl}>{options.length > 1 ? 'Next step, choose one' : 'Next step'}</div>
+      {options.length === 0 && (
+        <p style={{ fontSize: 14 }}>
+          {missing
+            ? `Nothing in your wardrobe improves this one. What would help: ${missing.name} (${missing.total} / 10).`
+            : 'One or two changes are not enough here. Suggest has complete outfits for this weather.'}
+        </p>
+      )}
+      <div style={{ display: 'grid', gap: 8 }}>
+        {options.map(({ changes, total, why }) => (
+          <button
+            key={changes.map((c) => c.slot + (c.to?.id ?? '')).join()}
+            type="button"
+            onClick={() => onApply(changes)}
+            style={{ ...btnSecondary, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', padding: '10px 12px', textAlign: 'left', fontSize: 15 }}
+          >
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              {changes.map((c) => (
+                <span key={c.slot} style={{ display: 'block' }}>
+                  {swapText(c)}
+                </span>
+              ))}
+              <span style={{ display: 'block', color: C.muted, fontSize: 14, fontWeight: 400 }}>{why}</span>
+            </span>
+            <span style={{ flexShrink: 0 }}>{total} / 10</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Takes the place of the flat lay while open, so it needs no scrolling about.
+export function ScorePanel({ score, season, onSeason }: {
+  score: Score
   season: Season
   onSeason: (season: Season) => void
-  onSwap: (swap: Swap) => void
 }) {
   return (
     <div style={{ height: '100%', overflowY: 'auto', background: C.surface, borderRadius: 12, padding: 12, display: 'grid', gap: 10, alignContent: 'start' }}>
-      {swap && (
-        <button type="button" onClick={() => onSwap(swap)} style={{ ...btnPrimary, padding: '8px 12px', fontSize: 15 }}>
-          {swapText(swap)}: {swap.total} / 10
-        </button>
-      )}
-      {!swap && missing && (
-        <p style={{ fontSize: 14 }}>
-          Nothing in your wardrobe fixes this. Missing: {missing.name} ({missing.total} / 10)
-        </p>
-      )}
       {score.parts.map((part) => (
         <div key={part.label}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 600 }}>

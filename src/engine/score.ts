@@ -29,6 +29,8 @@ export interface Score {
   parts: ScorePart[]
 }
 
+export const MAX_SCORE = 10
+
 // Good colours must not hide something like sneakers with a suit.
 const MISTAKE_CAP = 5
 
@@ -297,15 +299,42 @@ function fitProblem(worn: Wearing, layers: Garment[]): string | null {
 }
 
 // ---- Suggestions --------------------------------------------------------------
-export interface Swap {
+export interface Change {
   slot: Slot
   from: Garment | null
   to: Garment | null // null: better without this piece
+}
+
+export interface Swap extends Change {
   total: number
 }
 
 // Smaller changes first, so equal scores keep most of the outfit.
 const SWAP_ORDER: readonly Slot[] = ['belt', 'shoes', 'tie', 'mid', 'top', 'base', 'outer', 'bottom']
+
+// Everything that could be changed about an outfit. Replacing comes before adding,
+// and taking off comes last.
+function possibleChanges(worn: Wearing, options: readonly Garment[]): Change[] {
+  const all = SWAP_ORDER.filter((slot) => slot !== 'bottom' || !wearsSuit(worn)).flatMap((slot) => {
+    const from = worn[slot] ?? null
+    return [...choicesFor(slot, options), null].filter((to) => to?.id !== from?.id).map((to) => ({ slot, from, to }))
+  })
+  const kind = (c: Change) => (c.to === null ? 2 : c.from === null ? 1 : 0)
+  return all.sort((a, b) => kind(a) - kind(b))
+}
+
+// His rules for layers, as in suggest.ts: none when warm, one when mild.
+const LAYERS: Record<Season, number> = { cold: 2, mild: 1, warm: 0 }
+const layerCount = (worn: Wearing) => [wearsSuit(worn) ? undefined : worn.outer, worn.mid].filter(Boolean).length
+
+// The score after some changes, or null when they are no advice for this weather.
+function scoreAfter(changes: Change[], pieces: Pieces, garments: Garment[], occasion: Occasion | null, season: Season): Score | null {
+  const isLayer = (c: Change) => c.to !== null && c.to.category !== 'suit' && (c.slot === 'outer' || c.slot === 'mid')
+  if (season === 'warm' && changes.some(isLayer)) return null
+  const after = wearing(changes.reduce((p, c) => putOn(p, c.slot, c.to), pieces), garments)
+  if (layerCount(after) > Math.max(LAYERS[season], layerCount(wearing(pieces, garments)))) return null
+  return scoreOutfit(after, occasion, season)
+}
 
 // The single change that raises the score most. It picks from the wardrobe, unless given other options.
 export function bestSwap(
@@ -319,24 +348,62 @@ export function bestSwap(
   const now = scoreOutfit(worn, occasion, season)
   if (!now) return null
   let best: Swap | null = null
-  // Replacing beats adding, and taking off comes last.
-  const kinds = [
-    (from: Garment | null, to: Garment | null) => from !== null && to !== null,
-    (from: Garment | null, to: Garment | null) => from === null && to !== null,
-    (from: Garment | null, to: Garment | null) => from !== null && to === null,
-  ]
-  for (const wanted of kinds) {
-    for (const slot of SWAP_ORDER) {
-      if (slot === 'bottom' && wearsSuit(worn)) continue
-      const from = worn[slot] ?? null
-      for (const to of [...choicesFor(slot, options), null]) {
-        if (to?.id === from?.id || !wanted(from, to)) continue
-        const total = scoreOutfit(wearing(putOn(pieces, slot, to), garments), occasion, season)?.total ?? 0
-        if (total > (best?.total ?? now.total)) best = { slot, from, to, total }
-      }
-    }
+  for (const change of possibleChanges(worn, options)) {
+    const total = scoreAfter([change], pieces, garments, occasion, season)?.total ?? 0
+    if (total > (best?.total ?? now.total)) best = { ...change, total }
   }
   return best
+}
+
+// A way to a better score, in one change or two.
+export interface Upgrade {
+  changes: Change[]
+  total: number
+  why: string
+}
+
+const MAX_UPGRADES = 3
+
+// The next steps for an outfit, best first and one per slot. Two changes at once only
+// when no single one reaches a 10 and they get further together.
+export function upgrades(pieces: Pieces, garments: Garment[], occasion: Occasion | null, season: Season): Upgrade[] {
+  const worn = wearing(pieces, garments)
+  const now = scoreOutfit(worn, occasion, season)
+  if (!now || now.total === MAX_SCORE) return []
+  const scored = (changes: Change[]) => scoreAfter(changes, pieces, garments, occasion, season)
+  const toUpgrade = (changes: Change[], score: Score): Upgrade => ({ changes, total: score.total, why: improvement(now, score) })
+
+  const possible = possibleChanges(worn, garments)
+  const found: Upgrade[] = []
+  for (const change of possible) {
+    const score = scored([change])
+    if (score && score.total > now.total) found.push(toUpgrade([change], score))
+  }
+  found.sort((a, b) => b.total - a.total)
+  const singles = found.filter((u, i) => found.findIndex((other) => other.changes[0].slot === u.changes[0].slot) === i)
+  let most = singles[0]?.total ?? now.total
+  if (most === MAX_SCORE) return singles.slice(0, MAX_UPGRADES)
+
+  let pair: Upgrade | null = null
+  search: for (const [i, first] of possible.entries()) {
+    for (const second of possible.slice(i + 1)) {
+      if (first.slot === second.slot) continue
+      const score = scored([first, second])
+      if (!score || score.total <= most) continue
+      pair = toUpgrade([first, second], score)
+      most = score.total
+      if (most === MAX_SCORE) break search
+    }
+  }
+  return [...(pair ? [pair] : []), ...singles].slice(0, MAX_UPGRADES)
+}
+
+// What the better outfit has that this one lacks, in the words of the score.
+function improvement(now: Score, better: Score): string {
+  const gains = better.parts.flatMap((part, i) =>
+    part.points > now.parts[i].points ? (part.reasons.find((reason) => !now.parts[i].reasons.includes(reason)) ?? []) : []
+  )
+  return gains.length > 0 ? gains.join('. ') : 'No clear mistake any more'
 }
 
 // Basics in his palette, only named when nothing he owns helps.
@@ -375,6 +442,7 @@ export const STAPLES: readonly Garment[] = [
   staple('an olive jacket', 'jacket', 'olive', 3, 'smooth'),
   staple('light blue jeans', 'pants', 'light_blue', 3, 'denim'),
   staple('a navy chino', 'pants', 'navy', 4, 'smooth'),
+  staple('a charcoal suit', 'suit', 'charcoal', 5, 'smooth'),
 ]
 
 export interface Missing {
@@ -382,18 +450,15 @@ export interface Missing {
   total: number
 }
 
-// A correct outfit has 8, so this is more than one small flaw.
-const REALLY_OFF = 6
-
-// What to buy for an outfit that is really off, when nothing he owns helps.
+// What to buy, when nothing he owns makes the outfit better.
 export function missingPiece(pieces: Pieces, garments: Garment[], occasion: Occasion | null, season: Season): Missing | null {
   const now = scoreOutfit(wearing(pieces, garments), occasion, season)
-  if (!now || now.total > REALLY_OFF || bestSwap(pieces, garments, occasion, season)) return null
+  if (!now || now.total === MAX_SCORE || upgrades(pieces, garments, occasion, season).length > 0) return null
   const swap = bestSwap(pieces, [...garments, ...STAPLES], occasion, season, STAPLES)
   return swap?.to ? { name: garmentTitle(swap.to), total: swap.total } : null
 }
 
-export function swapText({ slot, from, to }: Swap): string {
+export function swapText({ slot, from, to }: Change): string {
   if (!to) return `Leave out ${from ? garmentTitle(from) : SLOT_LABEL[slot]}`
   return from ? `Swap ${garmentTitle(from)} for ${garmentTitle(to)}` : `Add ${garmentTitle(to)}`
 }

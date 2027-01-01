@@ -83,6 +83,8 @@ Optional and only on request, because each run costs money.
 - **9 and 10 are earned.** A correct outfit has 8. Texture and accent colour add a point each, and the fit decides
   whether both count. The limits were tuned on his wardrobe to about 1 in 20 tens. Brown is a neutral here:
   counting it as an accent more than doubled the tens.
+- **The next step is found by trying.** `upgrades()` scores every single change, and every pair only when no single
+  one reaches a 10. That takes a few milliseconds for 30 garments, so it needs no rules of its own.
 - **Each occasion is a small set of rules** in `engine/occasions.ts`: accepted formality, what it leans to, and
   at most one special wish, such as a suit.
 - **Quick suggestions use no AI.** `engine/suggest.ts` scores combinations of his pieces, then picks

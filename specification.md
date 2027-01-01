@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2027-01-01: Next step
+- Below every complete outfit: what to change for a higher score, why it helps and the score it gives. A tap applies
+  it; saving stays his choice. Up to three options, one per slot.
+- Two changes together when one does not reach a 10. When nothing owned helps, it names a piece that would.
+- It follows his layer rules: no added layer when warm, no second one when mild.
+- It replaces the swap button that was hidden under "Why?".
+
 ## 2027-01-01: Style counts in the score
 - A correct outfit now scores 8. The last two points are earned: one for mixed textures, one for a single accent
   colour or three shades of one family. Loose on loose, or slim over loose, stops at 9.

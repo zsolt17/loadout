@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { deleteOutfit, saveOutfit } from '../data/repository'
 import { garmentTitle } from '../engine/garments'
@@ -18,11 +18,11 @@ import {
 } from '../engine/outfits'
 import type { Outfit, Slot } from '../engine/outfits'
 import type { Season } from '../engine/score'
-import { bestSwap, missingPiece, missingSlots, scoreOutfit, seasonOf } from '../engine/score'
+import { missingPiece, missingSlots, scoreOutfit, seasonOf, upgrades } from '../engine/score'
 import type { Garment } from '../engine/types'
 import { FlatLay } from './FlatLay'
 import { Choice, ErrorText, Text } from './GarmentFields'
-import { ScoreBar, ScorePanel } from './ScorePanel'
+import { NextStep, ScoreBar, ScorePanel } from './ScorePanel'
 import { C, btnPrimary, btnSecondary, cutoutStyle, lbl } from './theme'
 
 interface Props {
@@ -54,6 +54,13 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
   const worn = wearing(outfit.pieces, garments)
   const empty = Object.keys(worn).length === 0
   const score = scoreOutfit(worn, outfit.occasion, season)
+
+  // Tries many combinations, so not on every keystroke in the name.
+  const { pieces, occasion } = outfit
+  const next = useMemo(
+    () => ({ options: upgrades(pieces, garments, occasion, season), missing: missingPiece(pieces, garments, occasion, season) }),
+    [pieces, garments, occasion, season]
+  )
 
   const wear = (slot: Slot, garment: Garment | null) => setOutfit((o) => ({ ...o, pieces: putOn(o.pieces, slot, garment) }))
   const choices = (slot: Slot) => choicesFor(slot, garments)
@@ -106,17 +113,7 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
                 Choose your first piece below
               </div>
             ) : showScore && score ? (
-              <ScorePanel
-                score={score}
-                swap={bestSwap(outfit.pieces, garments, outfit.occasion, season)}
-                missing={missingPiece(outfit.pieces, garments, outfit.occasion, season)}
-                season={season}
-                onSeason={setSeason}
-                onSwap={(swap) => {
-                  wear(swap.slot, swap.to)
-                  setShowScore(false)
-                }}
-              />
+              <ScorePanel score={score} season={season} onSeason={setSeason} />
             ) : (
               <FlatLay worn={worn} onSwipe={onSwipe} />
             )}
@@ -125,6 +122,17 @@ export function OutfitBuilder({ garments, saved, start: suggested, startSeason, 
             <ScoreBar score={score} missing={missingSlots(worn)} open={showScore} onToggle={() => setShowScore((s) => !s)} />
           )}
         </ShrinkingHeader>
+
+        {score && (
+          <NextStep
+            score={score}
+            {...next}
+            onApply={(changes) => {
+              changes.forEach((c) => wear(c.slot, c.to))
+              setShowScore(false)
+            }}
+          />
+        )}
 
         {SLOTS.map((slot) => (
           <SlotPicker
