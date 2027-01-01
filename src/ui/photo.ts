@@ -2,6 +2,7 @@ import { fitWithin, visibleBox } from '../engine/image'
 import type { Box, Size } from '../engine/image'
 import { FRAME_SIDE, averageColour, frameFor, hasClearBackground } from '../engine/prettify'
 import type { Rgb } from '../engine/prettify'
+import { lightnessOf } from '../engine/shade'
 
 const PHOTO_LONG_SIDE = 1024
 
@@ -45,6 +46,20 @@ export async function preparePhoto(file: Blob): Promise<Blob> {
     return await toPhoto(bitmap, bitmap)
   } finally {
     bitmap.close()
+  }
+}
+
+// How light a cut-out is, from a small copy. Never worth failing over: null if it cannot be read.
+export async function measureLightness(cutout: Blob): Promise<number | null> {
+  try {
+    const bitmap = await createImageBitmap(cutout)
+    const { width, height } = fitWithin(bitmap, 160)
+    const { ctx } = canvasFor(width, height)
+    ctx.drawImage(bitmap, 0, 0, width, height)
+    bitmap.close()
+    return lightnessOf(ctx.getImageData(0, 0, width, height).data)
+  } catch {
+    return null
   }
 }
 

@@ -6,6 +6,7 @@ export const EMPTY_DRAFT: GarmentDraft = {
   category: null,
   subcategory: '',
   colorMain: null,
+  shade: null,
   colorSecondary: null,
   pattern: null,
   formality: null,
@@ -63,6 +64,7 @@ export function toNewGarment(draft: GarmentDraft): NewGarment | null {
   return {
     category,
     colorMain,
+    shade: draft.shade,
     pattern,
     formality,
     warmth,
@@ -82,6 +84,7 @@ export function draftFromGarment(g: Garment): GarmentDraft {
   return {
     category: g.category,
     colorMain: g.colorMain,
+    shade: g.shade,
     colorSecondary: g.colorSecondary,
     pattern: g.pattern,
     formality: g.formality,

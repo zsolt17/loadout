@@ -19,7 +19,7 @@ const BUCKET = 'garments'
 export const PICTURE_LINK_SECONDS = 60 * 60
 
 const GARMENT_COLUMNS =
-  'id, name, category, subcategory, color_main, color_secondary, pattern, formality, warmth, surface, fit, material, brand, size, notes, photo_path, cutout_path, pretty_path, look, created_at, updated_at'
+  'id, name, category, subcategory, color_main, color_secondary, pattern, formality, warmth, surface, fit, shade, material, brand, size, notes, photo_path, cutout_path, pretty_path, look, created_at, updated_at'
 
 // Keeps the HTTP status with the message; describeLoadError() needs it.
 const failure = (error: { message: string }, status: number) => Object.assign(new Error(error.message), { status })

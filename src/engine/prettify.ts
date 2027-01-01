@@ -64,7 +64,7 @@ export function averageColour(rgba: Uint8ClampedArray): Rgb | null {
 }
 
 // CIE Lab: distances in it match what the eye sees, for dark colours too.
-function toLab(rgb: Rgb): [number, number, number] {
+export function toLab(rgb: Rgb): [number, number, number] {
   const [r, g, b] = rgb.map((v) => {
     const c = v / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4

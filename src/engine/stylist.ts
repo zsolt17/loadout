@@ -121,6 +121,7 @@ export function buildBrief(list: Garment[], { occasion, season, profile, seen }:
       `${i + 1}. ${garmentTitle(g)}`,
       [g.category, g.subcategory].filter(Boolean).join(', '),
       [g.colorMain, g.colorSecondary].flatMap((c) => (c ? COLOR_LABEL[c].toLowerCase() : [])).join(' and ') + (g.pattern === 'solid' ? '' : `, ${g.pattern}`),
+      g.shade && `${g.shade} shade`,
       `formality ${g.formality} of 5`,
       WARMTH_LABEL[g.warmth].toLowerCase(),
       g.surface && `${SURFACE_LABEL[g.surface].toLowerCase()} surface`,

@@ -23,6 +23,7 @@ export interface TagsRow {
 }
 
 export interface GarmentEditRow extends TagsRow {
+  shade: NewGarment['shade']
   notes: string | null
 }
 
@@ -61,6 +62,7 @@ export function rowToGarment(row: GarmentRow, pictureUrl: string | null): Garmen
   return {
     ...rowToDetails(row),
     id: row.id,
+    shade: row.shade,
     notes: row.notes,
     pictureUrl,
     look: row.look,
@@ -88,6 +90,7 @@ export function editToRow(g: NewGarment): GarmentEditRow {
     material: g.material,
     brand: g.brand,
     size: g.size,
+    shade: g.shade,
     notes: g.notes,
   }
 }

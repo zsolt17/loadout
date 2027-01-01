@@ -4,8 +4,9 @@ import { describePhoto, removeBackground, saveGarment } from '../data/repository
 import { Intake } from '../engine/intake'
 import type { QueuedPhoto } from '../engine/intake'
 import { describeLoadError } from '../engine/load-error'
+import { proposeShade } from '../engine/shade'
 import type { Garment } from '../engine/types'
-import { trimCutout } from './photo'
+import { measureLightness, trimCutout } from './photo'
 
 export interface IntakeQueue {
   items: QueuedPhoto[]
@@ -33,7 +34,10 @@ export function useIntake(userId: string, onSaved: (garment: Garment) => void): 
         discard: discardQueued,
         cutOut: async (photo) => trimCutout(await removeBackground(photo)),
         describe: describePhoto,
-        save: (item, garment) => saveGarment(item.id, userId, garment, { photo: item.photo, cutout: item.cutout }),
+        save: async (item, garment) => {
+          const shade = proposeShade(garment.colorMain, item.cutout && (await measureLightness(item.cutout)))
+          return saveGarment(item.id, userId, { ...garment, shade }, { photo: item.photo, cutout: item.cutout })
+        },
         online: () => navigator.onLine,
         isTemporary: (ex) =>
           (ex as { temporary?: boolean }).temporary === true || describeLoadError(ex, true).kind === 'unreachable',

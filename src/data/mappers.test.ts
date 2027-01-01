@@ -13,6 +13,7 @@ const garment: NewGarment = {
   formality: 4,
   warmth: 'all',
   surface: 'leather',
+  shade: 'dark',
   fit: null,
   material: 'leather',
   brand: null,

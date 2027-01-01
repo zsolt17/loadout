@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2027-01-01: Shade, and tonal outfits
+- Each garment can be dark, medium or light. The app fills it in for a new garment, from the colour name or by
+  measuring the cut-out. No AI, no cost. It can be changed on the garment's page. Prettifying does not touch it.
+- Close colours that differ in shade no longer clash. Olive with green always does. A shirt in the same colour and
+  shade as the pullover over it costs a point, except black on black.
+- An outfit in one colour family (greys, blues, browns with olive and khaki) and at least two shades earns the colour
+  point, like one accent does. Black, white and cream may go with it.
+
 ## 2027-01-01: Shirt colour under a pullover
 - A shirt in almost the same shade as the pullover over it, such as olive under green, now costs a colour point. It
   also counts as a second accent. T-shirts under a pullover are still ignored, because they hardly show.

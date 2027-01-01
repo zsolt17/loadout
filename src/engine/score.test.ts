@@ -7,7 +7,7 @@ import type { Category, Color, Formality, Garment } from './types'
 
 const make = (name: string, category: Category, colorMain: Color, formality: Formality, more: Partial<Garment> = {}): Garment => ({
   id: name, name, category, colorMain, formality, subcategory: null, colorSecondary: null, pattern: 'solid',
-  warmth: 'all', surface: null, fit: null, material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
+  warmth: 'all', surface: null, shade: null, fit: null, material: null, brand: null, size: null, notes: null, pictureUrl: null, look: 'cutout', hasPretty: false, createdAt: '', updatedAt: '', ...more,
 })
 const suit = make('suit', 'suit', 'charcoal', 5)
 const shirt = make('white shirt', 'shirt', 'white', 4, { surface: 'smooth', fit: 'regular' })
@@ -95,6 +95,36 @@ describe('colour', () => {
     expect(score(clash)?.total).toBe(8)
     expect(score([shirt, green, denim, boots])?.total).toBe(10)
     expect(score([oliveTee, green, denim, boots])?.total).toBe(10)
+  })
+  describe('with shades', () => {
+    const shaded = (g: Garment, colorMain: Color, shade: Garment['shade']): Garment => ({ ...g, id: `${shade} ${colorMain} ${g.category}`, name: `${shade} ${colorMain} ${g.category}`, colorMain, shade })
+    it('a shirt needs to be lighter or darker than a pullover of its colour', () => {
+      const under = (shade: Garment['shade']) => [shaded(shirt, 'olive', shade), shaded(green, 'olive', 'dark'), denim, boots]
+      expect(reasons(under('dark'))).toContain('The same shade twice')
+      expect(points(under('light'))?.[1]).toBe(2)
+      expect(points(under(null))?.[1]).toBe(2)
+      expect(points([shaded(shirt, 'black', null), shaded(green, 'black', null), denim, boots])?.[1]).toBe(2)
+    })
+    it('forgives close colours that differ clearly in shade, except olive with green', () => {
+      const charcoal = shaded(tee, 'charcoal', null)
+      expect(points([charcoal, shaded(denim, 'grey', 'medium'), boots])?.[1]).toBe(2)
+      expect(points([charcoal, shaded(denim, 'grey', null), boots])?.[1]).toBe(1)
+      expect(points([shaded(shirt, 'olive', 'light'), green, denim, boots])?.[1]).toBe(1)
+    })
+    it('the same colour above and below the waist works in two shades', () => {
+      const on = (shade: Garment['shade']) => [shaded(tee, 'brown', 'dark'), shaded(denim, 'brown', shade), boots]
+      expect(points(on('dark'))?.[1]).toBe(1)
+      expect(points(on('light'))?.[1]).toBe(2)
+      expect(reasons(on('light'))).toContain('Two shades of brown')
+    })
+    it('a tonal outfit earns the colour point, with black and white around it', () => {
+      const greys = (shade: Garment['shade']) => [shaded(green, 'grey', shade), shaded(denim, 'grey', 'medium'), tee, boots]
+      expect(reasons(greys('light'))).toContain('Two shades of grey')
+      expect(score(greys('light'))?.total).toBe(10)
+      expect(reasons(greys(null))).toContain('Shade not filled in')
+      expect(reasons(greys('medium'))).toContain('All equally medium')
+      expect(reasons([shaded(green, 'grey', 'light'), denim, boots])).toContain('No accent colour')
+    })
   })
   it('matches belt and leather shoes, but not sneakers', () => {
     expect(reasons([tee, jeans, boots, brownBelt])).toContain('The belt is brown, the shoes are black')

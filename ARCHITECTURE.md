@@ -81,8 +81,11 @@ Optional and only on request, because each run costs money.
 - **The score is plain code.** `engine/score.ts` gives formality 3, colour 2, occasion 2, season 1 and style 2, so the
   same outfit always scores the same. A clear mistake caps it at 5. Nothing about it is stored.
 - **9 and 10 are earned.** A correct outfit has 8. Texture and accent colour add a point each, and the fit decides
-  whether both count. The limits were tuned on his wardrobe to about 1 in 20 tens. Brown is a neutral here:
+  whether both count. The limits were tuned on his wardrobe to about 1 in 15 tens. Brown is a neutral here:
   counting it as an accent more than doubled the tens.
+- **Shade is measured, not asked of the AI.** `engine/shade.ts` takes the middle lightness of the cut-out. Where the
+  colour name already says it (black, white, light blue) the name wins, because photos in poor light come out dark.
+  Undertone and saturation are not stored: all his garments are muted, and mixing warm and cool is often intended.
 - **The next step is found by trying.** `upgrades()` scores every single change, and every pair only when no single
   one reaches a 10. That takes a few milliseconds for 30 garments, so it needs no rules of its own.
 - **Each occasion is a small set of rules** in `engine/occasions.ts`: accepted formality, what it leans to, and

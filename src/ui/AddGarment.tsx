@@ -4,10 +4,11 @@ import { describePhoto, removeBackground, saveGarment } from '../data/repository
 import { EMPTY_DRAFT, applyDetails, keepOnlyTouched, missingFields, toNewGarment } from '../engine/draft'
 import { garmentTitle } from '../engine/garments'
 import { describeLoadError } from '../engine/load-error'
+import { proposeShade } from '../engine/shade'
 import type { Garment, GarmentDraft } from '../engine/types'
 import { AddMany } from './AddMany'
 import { ErrorText, GarmentFields } from './GarmentFields'
-import { preparePhoto, trimCutout } from './photo'
+import { measureLightness, preparePhoto, trimCutout } from './photo'
 import { C, btnPrimary, btnSecondary, cardStyle } from './theme'
 
 type Job = { status: 'running' } | { status: 'done' } | { status: 'failed'; message: string }
@@ -92,12 +93,15 @@ function GarmentForm({ userId, onDirtyChange, onSaved, onClose }: Omit<Props, 'o
   const [cutout, setCutout] = useState<Picture | null>(null)
   const [cutoutJob, setCutoutJob] = useState<Job>(RUNNING)
   const [tagsJob, setTagsJob] = useState<Job>(RUNNING)
-  const [draft, setDraft] = useState<GarmentDraft>(EMPTY_DRAFT)
+  const [lightness, setLightness] = useState<number | null>(null) // of the cut-out
+  const [filled, setDraft] = useState<GarmentDraft>(EMPTY_DRAFT)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const touched = useRef(new Set<keyof GarmentDraft>())
   // Counts photos; answers that belong to an earlier photo are dropped.
   const photoRound = useRef(0)
+  // Follows the colour and the cut-out until he chooses one himself.
+  const draft = touched.current.has('shade') ? filled : { ...filled, shade: proposeShade(filled.colorMain, lightness) }
 
   useEffect(() => {
     onDirtyChange(photo !== null)
@@ -117,7 +121,9 @@ function GarmentForm({ userId, onDirtyChange, onSaved, onClose }: Omit<Props, 'o
     setCutoutJob(RUNNING)
     try {
       const trimmed = await trimCutout(await removeBackground(blob))
+      const light = await measureLightness(trimmed)
       if (round !== photoRound.current) return
+      setLightness(light)
       setCutout(toPicture(trimmed))
       setCutoutJob(DONE)
     } catch (ex) {
@@ -149,6 +155,7 @@ function GarmentForm({ userId, onDirtyChange, onSaved, onClose }: Omit<Props, 'o
       if (round !== photoRound.current) return
       setPhoto(toPicture(blob))
       setCutout(null)
+      setLightness(null)
       setDraft((d) => keepOnlyTouched(d, touched.current))
       void runCutout(blob)
       void runTags(blob)

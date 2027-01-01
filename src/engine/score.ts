@@ -2,6 +2,7 @@ import { COLOR_LABEL, SURFACE_LABEL, garmentTitle, hasFit } from './garments'
 import { OCCASION_RULES } from './occasions'
 import { OCCASIONS, OCCASION_LABEL, SLOTS, SLOT_LABEL, choicesFor, putOn, wearing, wearsSuit } from './outfits'
 import type { Need, Occasion, Pieces, Slot, Wearing } from './outfits'
+import { proposeShade, shadeOf } from './shade'
 import type { Color, Formality, Garment, Surface } from './types'
 
 export const SEASONS = ['cold', 'mild', 'warm'] as const
@@ -54,11 +55,15 @@ const STRONG_COLORS: readonly Color[] = ['green', 'burgundy', 'red', 'other']
 // Colours that stand out. Brown does not: like navy or khaki it goes with everything.
 const ACCENTS: readonly Color[] = [...STRONG_COLORS, 'olive', 'light_blue']
 
-// Three shades of one family look as deliberate as one accent.
+// Shades of one family look as deliberate as one accent.
 const FAMILIES: readonly { name: string; shades: readonly Color[] }[] = [
   { name: 'brown and green', shades: ['olive', 'khaki', 'beige', 'brown'] },
   { name: 'blue', shades: ['navy', 'blue', 'light_blue'] },
+  { name: 'grey', shades: ['charcoal', 'grey', 'light_grey'] },
 ]
+
+// These calm a tonal outfit instead of breaking it.
+const BUFFERS: readonly Color[] = ['black', 'white', 'cream']
 
 // Only leather tones have to match. A white sneaker goes with any belt.
 const LEATHER: Partial<Record<Color, 'black' | 'brown'>> = {
@@ -139,20 +144,23 @@ function colorPart(worn: Wearing): Result {
   const jacket = wearsSuit(worn) ? undefined : worn.outer
 
   if (upper && lower) {
-    const [a, b] = [upper.colorMain, lower.colorMain]
+    const a = upper.colorMain
     // The same colour twice is fine once a different jacket, or a T-shirt under
     // an open shirt, breaks it up.
     const undershirt = !worn.mid && worn.top ? worn.base : undefined
     const brokenUp = [jacket, undershirt].some((g) => g && g.colorMain !== a)
-    if (a === b && a !== 'other' && !brokenUp) problems.push(`${COLOR_LABEL[a]} on ${COLOR_LABEL[a].toLowerCase()} has little contrast`)
-    else if (nearMiss(a, b) || (isPair(a, b, 'black', 'charcoal') && !brokenUp)) problems.push(almostMatch(upper, lower))
+    if (a === lower.colorMain && a !== 'other' && !brokenUp && !differInShade(upper, lower)) problems.push(`${COLOR_LABEL[a]} on ${COLOR_LABEL[a].toLowerCase()} has little contrast`)
+    else if (nearMiss(upper, lower) || (isPair(a, lower.colorMain, 'black', 'charcoal') && !brokenUp)) problems.push(almostMatch(upper, lower))
   }
   if (jacket) {
-    const close = [upper, lower].find((g) => g && nearMiss(g.colorMain, jacket.colorMain))
+    const close = [upper, lower].find((g) => g && nearMiss(g, jacket))
     if (close) problems.push(almostMatch(jacket, close))
   }
   const shirt = clashingShirt(worn)
-  if (shirt && worn.mid) problems.push(almostMatch(worn.mid, shirt))
+  if (shirt && worn.mid) {
+    const same = shirt.colorMain === worn.mid.colorMain
+    problems.push(same ? `The same shade twice: ${garmentTitle(worn.mid)} and ${garmentTitle(shirt)}` : almostMatch(worn.mid, shirt))
+  }
 
   const belt = worn.belt && LEATHER[worn.belt.colorMain]
   const shoes = worn.shoes && LEATHER[worn.shoes.colorMain]
@@ -168,9 +176,17 @@ function colorPart(worn: Wearing): Result {
 }
 
 const isPair = (a: Color, b: Color, x: Color, y: Color) => (a === x && b === y) || (a === y && b === x)
-const nearMiss = (a: Color, b: Color) => NEAR_MISSES.some(([x, y]) => isPair(a, b, x, y))
+const differInShade = (a: Garment, b: Garment) => shadeOf(a) !== null && shadeOf(b) !== null && shadeOf(a) !== shadeOf(b)
+// Clearly lighter or darker looks intended. Olive and green clash at any shade: one is
+// a warm colour, the other a cool one.
+const nearMiss = (a: Garment, b: Garment) =>
+  NEAR_MISSES.some(([x, y]) => isPair(a.colorMain, b.colorMain, x, y)) &&
+  (isPair(a.colorMain, b.colorMain, 'olive', 'green') || !differInShade(a, b))
+// All black is a look of its own, and "other" can be any two colours.
+const sameTwice = (a: Garment, b: Garment) =>
+  a.colorMain === b.colorMain && a.colorMain !== 'black' && a.colorMain !== 'other' && shadeOf(a) !== null && shadeOf(a) === shadeOf(b)
 // The collar and hem of a shirt show under a pullover. A T-shirt hardly does.
-const clashingShirt = ({ top, mid }: Wearing) => (top && mid && nearMiss(top.colorMain, mid.colorMain) ? top : undefined)
+const clashingShirt = ({ top, mid }: Wearing) => (top && mid && (nearMiss(top, mid) || sameTwice(top, mid)) ? top : undefined)
 const almostMatch = (a: Garment, b: Garment) => `Almost the same shade: ${garmentTitle(a)} and ${garmentTitle(b)}`
 
 // Nobody is overdressed in a T-shirt.
@@ -284,7 +300,23 @@ function accentReason(visible: Garment[], shoes: Garment | undefined): Earned {
   const shades = new Set([...visible, ...(shoes ? [shoes] : [])].map((g) => g.colorMain))
   const family = FAMILIES.find((f) => f.shades.filter((c) => shades.has(c)).length >= 3 && accents.every((g) => f.shades.includes(g.colorMain)))
   if (family) return { earned: true, text: `Shades of ${family.name}` }
+  const tonal = tonalReason(visible)
+  if (tonal) return tonal
   return { earned: false, text: accents.length > 1 ? 'More than one accent colour' : 'No accent colour above the waist' }
+}
+
+// Everything but black and white from one family, in more than one shade. null when it is not tonal at all.
+function tonalReason(visible: Garment[]): Earned | null {
+  const pieces = visible.filter((g) => !BUFFERS.includes(g.colorMain))
+  const family = FAMILIES.find((f) => pieces.every((g) => f.shades.includes(g.colorMain)))
+  if (!family || pieces.length < 2) return null
+  if (new Set(pieces.flatMap((g) => shadeOf(g) ?? [])).size > 1) {
+    const colors = [...new Set(pieces.map((g) => g.colorMain))]
+    return { earned: true, text: colors.length === 1 ? `Two shades of ${COLOR_LABEL[colors[0]].toLowerCase()}` : `Shades of ${family.name}` }
+  }
+  const unknown = pieces.filter((g) => shadeOf(g) === null)
+  if (unknown.length > 0) return { earned: false, text: `Shade not filled in: ${unknown.map(garmentTitle).join(', ')}` }
+  return { earned: false, text: `All equally ${shadeOf(pieces[0])}: shades of ${family.name} need a lighter or darker piece` }
 }
 
 // What keeps an outfit from a 10, or null when the proportions work.
@@ -417,6 +449,7 @@ const staple = (name: string, category: Garment['category'], colorMain: Color, f
   name,
   category,
   colorMain,
+  shade: proposeShade(colorMain, null) ?? 'medium',
   formality,
   subcategory: null,
   colorSecondary: null,

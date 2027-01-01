@@ -10,6 +10,8 @@ import {
   FORMALITY_LABEL,
   PATTERNS,
   PATTERN_LABEL,
+  SHADES,
+  SHADE_LABEL,
   SURFACES,
   SURFACE_LABEL,
   WARMTHS,
@@ -31,6 +33,7 @@ export function GarmentFields({ draft, set, expanded }: {
     <>
       <Choice label="Category" values={CATEGORIES} labels={CATEGORY_LABEL} value={draft.category} onChange={(v) => set('category', v)} />
       <Choice label="Main colour" values={COLORS} labels={COLOR_LABEL} swatches={SWATCH} value={draft.colorMain} onChange={(v) => set('colorMain', v)} />
+      <Choice label="Shade (tap again to clear)" values={SHADES} labels={SHADE_LABEL} value={draft.shade} onChange={(v) => set('shade', v === draft.shade ? null : v)} />
       <Choice label="Pattern" values={PATTERNS} labels={PATTERN_LABEL} value={draft.pattern} onChange={(v) => set('pattern', v)} />
       <Choice label="Formality" values={FORMALITIES} labels={FORMALITY_LABEL} value={draft.formality} onChange={(v) => set('formality', v)} />
       <Choice label="Season" values={WARMTHS} labels={WARMTH_LABEL} value={draft.warmth} onChange={(v) => set('warmth', v)} />

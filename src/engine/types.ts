@@ -1,7 +1,8 @@
-import type { CATEGORIES, COLORS, FITS, FORMALITIES, PATTERNS, SURFACES, WARMTHS } from './garments'
+import type { CATEGORIES, COLORS, FITS, FORMALITIES, PATTERNS, SHADES, SURFACES, WARMTHS } from './garments'
 
 export type Category = (typeof CATEGORIES)[number]
 export type Color = (typeof COLORS)[number]
+export type Shade = (typeof SHADES)[number]
 export type Pattern = (typeof PATTERNS)[number]
 export type Formality = (typeof FORMALITIES)[number]
 export type Warmth = (typeof WARMTHS)[number]
@@ -30,6 +31,7 @@ export interface GarmentDetails {
 }
 
 export interface NewGarment extends GarmentDetails {
+  shade: Shade | null // measured from the cut-out, not by the AI. null: not known yet
   notes: string | null
 }
 
@@ -50,6 +52,7 @@ export interface GarmentDraft {
   category: Category | null
   subcategory: string
   colorMain: Color | null
+  shade: Shade | null
   colorSecondary: Color | null
   pattern: Pattern | null
   formality: Formality | null

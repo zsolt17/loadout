@@ -1,4 +1,4 @@
-import type { Category, Color, Fit, Formality, Garment, Pattern, Surface, Warmth } from './types'
+import type { Category, Color, Fit, Formality, Garment, Pattern, Shade, Surface, Warmth } from './types'
 
 // These lists mirror the CHECK constraints in supabase/migrations and the edge
 // function's tags.ts (both tested).
@@ -35,6 +35,9 @@ export const COLORS = [
   'red',
   'other',
 ] as const
+
+// How dark a garment is, whatever its colour.
+export const SHADES = ['dark', 'medium', 'light'] as const
 
 export const PATTERNS = ['solid', 'stripe', 'check', 'print', 'other'] as const
 
@@ -97,6 +100,8 @@ export const COLOR_LABEL: Record<Color, string> = {
   red: 'Red',
   other: 'Other',
 }
+
+export const SHADE_LABEL: Record<Shade, string> = { dark: 'Dark', medium: 'Medium', light: 'Light' }
 
 export const PATTERN_LABEL: Record<Pattern, string> = {
   solid: 'Solid',
